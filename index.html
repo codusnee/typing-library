@@ -142,12 +142,12 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 #blitzKani{width:87px;height:87px;flex:none}
 .fast-kani .speech{flex:1}
 #fastQuestion{font-size:clamp(18px,3vw,25px);margin:0 0 8px}
-#fastChoices{display:grid;gap:6px;margin-bottom:12px}
-#fastChoices button{text-align:left;border:1px solid var(--line);border-radius:6px;background:#fffafd}
-#fastChoices button:hover{background:#f7e3ed}
-#fastChoices button:disabled{opacity:1;cursor:default}
-#fastChoices button.fast-correct{background:#e4f4e9;color:#205a3d}
-#fastChoices button.fast-wrong{background:#fbe4ec;color:#862947}
+#fastChoices,.answer-choices{display:grid;gap:6px;margin-bottom:12px}
+#fastChoices button,.answer-choices button{text-align:left;border:1px solid var(--line);border-radius:6px;background:#fffafd}
+#fastChoices button:hover,.answer-choices button:hover{background:#f7e3ed}
+#fastChoices button:disabled,.answer-choices button:disabled{opacity:1;cursor:default}
+#fastChoices button.fast-correct,.answer-choices button.fast-correct{background:#e4f4e9;color:#205a3d}
+#fastChoices button.fast-wrong,.answer-choices button.fast-wrong{background:#fbe4ec;color:#862947}
 #fastFeedback{margin:12px 0;white-space:pre-line}
 #fastMissed li{margin-bottom:10px}
 .accuracy{border-top:1px solid var(--line);margin-top:20px;padding-top:9px}
@@ -256,6 +256,7 @@ box-shadow:inset 1px -2px 2px #fff9,0 3px 4px #392c411a;
 <div class="speech"><p id="speaker"></p><h2 id="question" class="prompt" tabindex="-1"></h2></div>
 </div>
 <p id="typing" class="prompt" aria-hidden="true" hidden></p>
+<div id="quizChoices" class="answer-choices" hidden></div>
 <form id="answerForm" class="answer">
 <label>답안<input id="answer" autocomplete="off" spellcheck="false"></label>
 <div class="row"><button id="submit" class="primary">제출</button><button id="hint" type="button">힌트</button><button id="photo" type="button" class="photo-button" title="PDF 사진 보기" aria-label="PDF 사진 보기" hidden>
@@ -358,7 +359,7 @@ let decks = [], active, queue, mastered, card, hinted, outcome, pendingPdf, dele
 let studyGroups=[], groupFilter="all";
 try { decks = JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch {}
 try { studyGroups=JSON.parse(localStorage.getItem(storageKey+"-groups")||"[]"); } catch {}
-const names = {copy:"보고 치기", term:"용어 퀴즈", blank:"빈칸 채우기", self:"서술형", exact:"단답 퀴즈"};
+const names = {choice:"5지선다",copy:"보고 치기", term:"용어 퀴즈", blank:"빈칸 채우기", self:"서술형", exact:"단답 퀴즈"};
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(decks));
@@ -366,7 +367,9 @@ function save() {
   }
   catch { el("saveStatus").textContent = "이 브라우저에서 저장할 수 없어. 현재 창에서는 계속 풀 수 있어."; }
 }
-function makeCard(kind, question, answer, page) { return {kind,question,answer,page}; }
+function makeCard(kind, question, answer, page, options, explanation) {
+  return {kind,question,answer,page,...(options?{options,explanation}:{})};
+}
 function addDeck(title, cards, source) {
   const deck = {title, cards, source, mastered:[],group:el("importGroup").value};
   decks.unshift(deck);
@@ -1104,6 +1107,7 @@ function ensureExamBank(id,name,units) {
     group={id,name};
     studyGroups.push(group);
   }
+  const newPractice=[];
   for(const [title,sourceName,entries] of units) {
     const cards=entries.map(entry=>makeCard(...entry));
     const existing=decks.find(deck=>deck.group===group.id&&deck.title===title&&deck.source===sourceName);
@@ -1111,10 +1115,12 @@ function ensureExamBank(id,name,units) {
       const questions=new Set(existing.cards.map(card=>card.question));
       existing.cards.push(...cards.filter(card=>!questions.has(card.question)));
     } else {
-      decks.push({title,source:sourceName, ...(id===environmentBank.id?{pdfName:sourceName}:{}),
-        group:group.id,cards,mastered:[]});
+      const deck={title,source:sourceName, ...(entries.some(entry=>entry[3])?{pdfName:sourceName}:{}),
+        group:group.id,cards,mastered:[]};
+      (sourceName==="환경생물학 실전 연습"?newPractice:decks).push(deck);
     }
   }
+  decks.unshift(...newPractice);
   return group;
 }
 function openExamBank(bank) {
@@ -1332,9 +1338,650 @@ const extraEnvironmentQuestions=new Map([
     ]
   ]
 ]);
+const environmentExamPractice=[
+  [
+    "출제 포인트 · 멸종과 HIPPCO",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "어떤 새가 제주에서 사라졌지만 해외에서는 여전히 번식한다. 제주를 기준으로 한 멸종 유형은?",
+        "지역절멸 / 지역적 멸종 / 국지적 멸종 / 국지절멸"
+      ],
+      [
+        "exact",
+        "야생에서는 관찰되지 않고 식물원의 재배 개체만 남았다. 이 상태를 무엇이라 하는가?",
+        "야생절멸 / 야생 멸종 / 야생절종"
+      ],
+      [
+        "choice",
+        "해달이 몇 마리 남아 있지만 성게를 억제하던 역할을 사실상 잃었다. 무엇을 보여 주는 사례인가?",
+        "기능적 멸종",
+        null,
+        [
+          "기능적 멸종",
+          "지역절멸",
+          "야생절멸",
+          "전 지구적 절멸",
+          "종분화"
+        ],
+        "생존 여부와 생태계 역할은 별개다. 여기서는 개체가 남아 있지만 원래의 역할이 사라졌다."
+      ],
+      [
+        "exact",
+        "HIPPCO 중 댐 건설로 하천 서식지가 물에 잠기는 사례에 가장 직접적으로 해당하는 요인은?",
+        "서식지 손실 / 서식지 상실 / 서식지 파괴 / H"
+      ],
+      [
+        "exact",
+        "HIPPCO 중 외래 포식어가 유입돼 토착 물고기가 줄어드는 사례에 해당하는 요인은?",
+        "침입외래종 / 외래종 / 침입 외래종 / I"
+      ],
+      [
+        "exact",
+        "HIPPCO 중 도시 인구가 늘며 식량·에너지 소비가 증가하는 사례에 해당하는 요인은?",
+        "인구 증가 / 인구와 자원 사용 증가 / 인구 증가와 자원 사용 증가 / 자원 사용 증가 / P"
+      ],
+      [
+        "exact",
+        "HIPPCO 중 하천에 들어간 잔류성 유해물질이 물고기에 축적되는 사례에 해당하는 요인은?",
+        "오염 / P"
+      ],
+      [
+        "exact",
+        "HIPPCO 중 기온 상승과 북극 해빙 감소에 직접 해당하는 요인은?",
+        "기후변화 / 기후 변화 / C"
+      ],
+      [
+        "exact",
+        "HIPPCO 중 상아 거래를 위해 코끼리를 지나치게 잡는 사례에 해당하는 요인은?",
+        "남획 / 과잉 이용 / 과도한 이용 / O"
+      ],
+      [
+        "self",
+        "북극곰이 해빙 위에서 사냥한다는 조건을 이용하여 해빙 감소가 번식에 영향을 주는 과정을 세 단계로 쓰시오.",
+        "해빙 감소로 사냥 기회가 줄어든다. 먹이와 지방 축적이 부족해진다. 번식에 쓸 에너지가 줄고 새끼 생존에도 불리해질 수 있다."
+      ],
+      [
+        "choice",
+        "고유종이 많지만 서식지가 빠르게 사라진 지역을 우선 살피는 근거로 가장 적절한 것은?",
+        "그 지역을 잃으면 다른 곳에 개체군이 없는 종도 함께 잃을 수 있다.",
+        null,
+        [
+          "그 지역을 잃으면 다른 곳에 개체군이 없는 종도 함께 잃을 수 있다.",
+          "고유종은 여러 대륙에서 쉽게 찾을 수 있다.",
+          "서식지가 줄면 모든 종의 개체 수가 증가한다.",
+          "보호 우선순위는 종 수만으로 결정된다.",
+          "일반종이 많으면 고유종 보호는 필요 없다."
+        ],
+        "핫스폿에서 중요한 것은 고유성과 심한 서식지 손실이다."
+      ],
+      [
+        "self",
+        "한 종에 대한 과잉 채취와 기후변화가 동시에 작용한다. 각 요인이 개체군에 영향을 주는 경로를 하나씩 쓰시오.",
+        "과잉 채취는 개체를 직접 제거해 번식 개체를 줄인다. 기후변화는 적합한 환경이나 먹이 공급을 변화시켜 생존·번식을 낮출 수 있다."
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 분포와 섬",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "수분이 있는 곳 몇 군데에만 식물이 무리 지어 자란다. 개체들의 공간 분포 유형은?",
+        "집괴분포 / 집중분포 / 군집분포 / 집단분포 / 응집분포 / 뭉친 분포 / 덩어리 분포"
+      ],
+      [
+        "choice",
+        "식물 개체가 젖은 웅덩이 둘레에만 모여 있는 이유로 가장 자연스러운 것은?",
+        "정착에 필요한 수분이 한정된 지점에 모여 있다.",
+        null,
+        [
+          "정착에 필요한 수분이 한정된 지점에 모여 있다.",
+          "모든 곳의 환경이 같고 개체 간 상호작용도 없다.",
+          "개체끼리 늘 일정 거리만큼 서로 밀어낸다.",
+          "종자와 서식 조건이 모든 지점에 고르게 분포한다.",
+          "식물이 종자를 전혀 생산하지 않는다."
+        ],
+        "자원이나 미세서식지가 얼룩처럼 분포하면 적합한 곳에 개체가 모인다."
+      ],
+      [
+        "exact",
+        "텃세 때문에 번식 둥지가 대체로 같은 간격을 유지한다. 분포 유형은?",
+        "균일분포 / 균등분포 / 규칙분포"
+      ],
+      [
+        "exact",
+        "개체 사이에 강한 밀어냄이나 끌림이 없고 적합한 환경이 비교적 균질해 정해진 간격도 무리도 보이지 않는다. 분포 유형은?",
+        "무작위분포 / 임의분포 / 랜덤 분포"
+      ],
+      [
+        "choice",
+        "종자가 어미 나무 바로 밑에만 많이 떨어진다. 유묘가 어느 형태를 보일 가능성이 큰가?",
+        "나무 주변에 몰려 있는 집괴분포",
+        null,
+        [
+          "나무 주변에 몰려 있는 집괴분포",
+          "일정한 간격의 균일분포",
+          "조건과 무관한 무작위분포",
+          "한 마리가 온 지역을 고르게 점유",
+          "가장 먼 곳에만 균일하게 분포"
+        ],
+        "종자 이동 거리가 짧으면 같은 어미 주변에 자손이 함께 정착하기 쉽다."
+      ],
+      [
+        "self",
+        "먹이 그 자체와 포식자 회피라는 두 요인으로 동물이 무리 지어 분포하는 이유를 각각 쓰시오.",
+        "먹이가 특정 장소에 모이면 그곳에 모이는 것이 유리하다. 일부 종은 무리에서 위험을 더 빨리 감지하거나 개체당 포식 위험을 낮출 수 있다."
+      ],
+      [
+        "choice",
+        "면적이 같은 두 섬에 종이 아직 거의 없다. 이입률이 더 높을 가능성이 큰 섬은?",
+        "본토와 가까운 섬",
+        null,
+        [
+          "본토와 가까운 섬",
+          "더 멀리 떨어진 섬",
+          "연중 고립된 섬",
+          "거리에 관계없이 항상 같다",
+          "종이 적은 쪽에서 이입은 일어나지 않는다."
+        ],
+        "본토에서 출발한 개체가 목적지에 닿는 확률은 보통 거리가 짧을수록 높다."
+      ],
+      [
+        "choice",
+        "본토에서 같은 거리에 있는 5ha와 50ha 섬을 비교한다. 보통 5ha 섬에서 더 높은 것은?",
+        "절멸률",
+        null,
+        [
+          "절멸률",
+          "서식처 다양성",
+          "개체군의 평균 수용 규모",
+          "평형 종 수",
+          "항상 이입원 종 수"
+        ],
+        "작은 섬은 자원과 개체군 규모가 제한되어 지역절멸 위험이 크다."
+      ],
+      [
+        "exact",
+        "한 섬에 이번 해 새 종 3종이 들어오고 기존 종 3종이 사라졌다. 전년도와 비교한 종 수의 순변화는 몇 종인가? 숫자만 쓰시오.",
+        "0 / 0종"
+      ],
+      [
+        "self",
+        "같은 20종을 유지한 섬의 봄·가을 종 목록이 달랐다. 섬 생물지리에서 이 관찰을 설명하시오.",
+        "종 수가 유지되어도 이입과 절멸이 계속된다. 새 종이 들어오는 수와 기존 종이 사라지는 수가 같으면 종 수는 같고 구성은 달라진다."
+      ],
+      [
+        "exact",
+        "도시와 농경지에 둘러싸인 숲 조각에서, 외부 서식지의 개체가 다시 들어와 사라진 집단을 채우는 과정은?",
+        "재정착 / 재이입 / 재유입 / 재식민화"
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 외래종과 먹이망",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "토양 침식을 막기 위해 사람이 칡을 해외에 들여왔다. 도입 경로의 분류는?",
+        "의도적 도입 / 의도적 유입 / 의도적"
+      ],
+      [
+        "exact",
+        "목재 포장에 붙은 곤충이 화물과 함께 타국으로 이동했다. 도입 경로의 분류는?",
+        "비의도적 도입 / 비의도적 유입 / 우발적 도입 / 비의도적"
+      ],
+      [
+        "exact",
+        "화물선이 출항지에서 채운 뒤 입항지에서 방류해 생물을 운반하는 물은?",
+        "선박평형수 / 선박 평형수 / 평형수"
+      ],
+      [
+        "choice",
+        "유입된 물고기가 2년 동안 번식하며 개체군을 유지했지만 다른 수계에는 아직 퍼지지 않았다. 확인된 단계는?",
+        "정착",
+        null,
+        [
+          "정착",
+          "확산",
+          "생물농축",
+          "지역절멸",
+          "재도입"
+        ],
+        "번식을 통해 개체군을 유지하는 단계가 정착이다. 확산은 분포가 늘어난다는 추가 증거가 필요하다."
+      ],
+      [
+        "choice",
+        "외래 식물이 하류까지 분포를 넓혔다는 사실과 별도로 침입 피해를 보여 주는 관찰은?",
+        "같은 조건의 하천에서 토착 식물 피도가 감소했다.",
+        null,
+        [
+          "같은 조건의 하천에서 토착 식물 피도가 감소했다.",
+          "같은 종의 씨앗을 한 번 발견했다.",
+          "이름에 외국 지명이 들어 있다.",
+          "유입지의 위도를 측정했다.",
+          "잎 색이 밝다."
+        ],
+        "확산과 부정적 영향은 구별한다. 적절한 비교에서 토착종 감소는 영향의 단서다."
+      ],
+      [
+        "exact",
+        "응용 계산. 5,000종 도입 뒤 야생 출현·정착·침입의 세 단계에서 각각 10%만 남으면 최종 몇 종인가?",
+        "5 / 5종"
+      ],
+      [
+        "exact",
+        "응용 계산. 야생에서 이미 확인된 외래종 900종 중 정착과 침입 단계에 각각 10%가 남는다면 최종 몇 종인가?",
+        "9 / 9종"
+      ],
+      [
+        "exact",
+        "한 물고기의 체내 오염물 농도가 시간이 지날수록 높아졌다. 영양단계 비교 없이 관찰한 이 현상은?",
+        "생물축적 / 생물 축적 / 체내축적"
+      ],
+      [
+        "exact",
+        "플랑크톤 0.02, 작은 물고기 0.2, 큰 물고기 2mg/kg으로 측정됐다. 영양단계 위로 갈수록 나타나는 현상은?",
+        "생물농축 / 생물 농축"
+      ],
+      [
+        "exact",
+        "같은 조사에서 작은 물고기가 0.2mg/kg, 큰 물고기가 2mg/kg이었다. 큰 물고기의 농도는 몇 배인가?",
+        "10 / 10배"
+      ],
+      [
+        "self",
+        "외래 포식어 도입 뒤 소형 어류는 줄고 소형 어류가 먹던 물벼룩은 늘었다. 두 변화가 연결되는 과정을 쓰시오.",
+        "포식어가 소형 어류를 먹어 개체 수를 줄였다. 물벼룩에 대한 소형 어류의 포식압이 완화되어 물벼룩이 늘 수 있다."
+      ],
+      [
+        "self",
+        "항구에서 외래 유생이 함께 들어오는 과정을 출항지의 취수와 도착지의 배출을 모두 포함해 쓰시오.",
+        "출항지에서 평형수를 채울 때 유생이 탱크에 들어간다. 도착 항구에서 평형수를 방류하면 유생이 해당 해역으로 들어온다."
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 협약과 법",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "멸종위기 야생동식물의 국제거래를 규제하는 협약을 약어 또는 우리말로 쓰시오.",
+        "CITES / 멸종위기 야생동식물 국제거래 협약 / 멸종위기에 처한 야생동식물종의 국제거래에 관한 협약"
+      ],
+      [
+        "exact",
+        "생물다양성 보전, 지속가능한 이용, 유전자원 이용에서 발생한 이익의 공정한 공유를 다루는 협약은?",
+        "생물다양성협약 / 생물다양성 협약 / CBD"
+      ],
+      [
+        "exact",
+        "습지의 보전과 현명한 이용에 초점을 둔 국제협약은?",
+        "람사르협약 / 람사르 협약"
+      ],
+      [
+        "choice",
+        "갯벌과 물새 서식지의 보전이 주된 목적이다. 가장 직접적으로 연결되는 국제협약은?",
+        "람사르협약",
+        null,
+        [
+          "람사르협약",
+          "멸종위기 야생동식물 국제거래 협약",
+          "오존층 보호 협약",
+          "기후변화협약",
+          "사막화방지협약"
+        ],
+        "람사르협약은 국제적으로 중요한 습지와 습지의 현명한 이용을 다룬다."
+      ],
+      [
+        "choice",
+        "외국에서 멸종위기 난초를 구매해 반입하려 한다. 의료 목적이나 서식지 관리가 아닌 거래 문제의 판단 근거는?",
+        "종의 등재 여부와 국제거래에 필요한 허가",
+        null,
+        [
+          "종의 등재 여부와 국제거래에 필요한 허가",
+          "식물이 자란 흙의 깊이만 확인",
+          "반입국의 평균 강수량",
+          "구매자가 가진 화분의 수",
+          "거래액만 확인"
+        ],
+        "국제거래 제한은 등재 및 해당 부속서·거래 조건에 따라 적용된다."
+      ],
+      [
+        "self",
+        "어떤 종은 국제 밀거래, 다른 종은 국내 습지 매립이 주요 위협이다. 두 위협에 필요한 대응이 왜 다른가?",
+        "밀거래는 국경을 넘는 거래 허가와 단속이 직접적이다. 매립 피해는 거래 규제와 별개로 서식지를 보호하고 개발 영향을 관리해야 줄일 수 있다."
+      ],
+      [
+        "exact",
+        "미국의 대표적인 멸종위기종 보호 법률 이름을 우리말 또는 약어로 쓰시오.",
+        "멸종위기종법 / 멸종위기종 보호법 / ESA"
+      ],
+      [
+        "self",
+        "밀거래 압수 건수가 느는 것만으로 야생종 피해가 늘었다고 볼 수 없는 이유와 함께 볼 자료를 쓰시오.",
+        "단속 인력이 늘어 적발이 더 많이 됐을 수 있다. 단속 강도, 거래 경로 자료와 야생 개체군 추세를 함께 확인한다."
+      ],
+      [
+        "self",
+        "한 나라의 식물 유전자원으로 의약품을 개발하려 한다. 이 사례에 생물다양성협약의 목표 두 가지를 적용하시오.",
+        "자원을 유지할 수 있는 수준으로 채취한다. 이용에서 얻는 경제적·비경제적 이익을 관련 대상과 공정하게 공유한다."
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 산불과 산림",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "불이 흙 아래 유기물층·이탄·뿌리 쪽으로 번진다. 화재 유형의 한국어 이름은?",
+        "지중화재 / 지중 화재 / 지중화 / 땅속 화재 / 지하화재"
+      ],
+      [
+        "exact",
+        "불이 지표면의 마른 풀·낙엽·작은 관목을 주로 태운다. 화재 유형은?",
+        "지표화재 / 지표 화재 / 지표화 / 표면화재"
+      ],
+      [
+        "exact",
+        "불길이 나무의 위쪽 가지와 잎을 타고 나무에서 나무로 번진다. 화재 유형은?",
+        "수관화재 / 수관 화재 / 수관화 / 수관화 산불"
+      ],
+      [
+        "choice",
+        "겉의 불길이 꺼져 보이는데 두꺼운 유기물층 내부에서 계속 연기가 난다. 어떤 유형과 부합하는가?",
+        "지중화재",
+        null,
+        [
+          "지중화재",
+          "수관화재",
+          "번개 없이 일어나지 않는 산불",
+          "물이 범람하는 교란",
+          "산림 내부의 자연천이"
+        ],
+        "유기물층 아래에서 서서히 타는 불은 지표에서 불길이 거의 안 보여도 이어질 수 있다."
+      ],
+      [
+        "choice",
+        "건조하고 바람이 센 날 나무 꼭대기 사이를 불이 급속히 옮겨 간다. 가장 직접적인 분류는?",
+        "수관화재",
+        null,
+        [
+          "수관화재",
+          "지중화재",
+          "휴면",
+          "이차림",
+          "가장자리 효과"
+        ],
+        "연소·확산이 나무의 수관을 따라 진행되는 것이 핵심이다."
+      ],
+      [
+        "self",
+        "지표의 불이 수관으로 옮겨붙는 경로를, 아래층과 위층 연료를 모두 넣어서 설명하시오.",
+        "지표의 풀·낙엽에 붙은 불이 관목이나 낮은 가지처럼 수직으로 이어진 연료를 타고 높은 가지와 수관에 도달한다."
+      ],
+      [
+        "exact",
+        "산불 뒤 뿌리와 토양이 남은 곳에서 군집이 다시 형성되고 있다. 어떤 천이인가?",
+        "이차천이 / 2차 천이"
+      ],
+      [
+        "exact",
+        "맨 기반암이 드러나 토양이 처음 만들어지면서 군집이 생긴다. 어떤 천이인가?",
+        "일차천이 / 1차 천이"
+      ],
+      [
+        "self",
+        "피해 면적이 같아도 한 곳은 표토가 남고 다른 한 곳은 표토까지 유실됐다. 어느 곳의 회복이 느리며 왜 그런가?",
+        "표토를 잃은 곳이 느릴 수 있다. 종자·뿌리·유기물과 토양생물이 줄고, 발아와 수분 유지에 필요한 조건이 다시 갖춰져야 한다."
+      ],
+      [
+        "exact",
+        "기존 숲이 벌채나 산불 등으로 교란된 뒤 재생하여 형성한 숲은?",
+        "이차림 / 2차림"
+      ],
+      [
+        "self",
+        "산림 벌채 뒤 하천의 탁도가 높아지는 과정을 강우에서 하천까지 연결하시오.",
+        "수관과 낙엽층이 줄며 강우 충격과 지표 유출이 커진다. 뿌리의 토양 고정도 약해져 침식된 토사가 하천으로 흘러들어 탁도가 높아진다."
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 가장자리 계산",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "가장자리 영향 폭이 20m인 300m × 200m 숲에서 내부 가로 길이는 몇 m인가?",
+        "260 / 260m"
+      ],
+      [
+        "exact",
+        "가장자리 영향 폭 40m, 한 변 480m인 정사각형 숲의 내부 면적은 몇 ha인가?",
+        "16 / 16ha"
+      ],
+      [
+        "exact",
+        "가장자리 영향 폭 50m, 가로 700m × 세로 500m 숲의 내부 면적은 몇 ha인가?",
+        "24 / 24ha"
+      ],
+      [
+        "exact",
+        "가장자리 영향 폭 30m, 가로 800m × 세로 60m 숲의 내부 면적은 몇 ha인가?",
+        "0 / 0ha"
+      ],
+      [
+        "exact",
+        "한 변 800m인 숲을 한 변 400m인 네 숲 조각으로 나눴다. 폭 50m의 가장자리 영향을 받는 네 조각의 내부 면적 합은 몇 ha인가?",
+        "36 / 36ha"
+      ],
+      [
+        "exact",
+        "800m 정사각형 숲의 내부는 49ha, 단편화 뒤 내부는 36ha다. 감소한 내부 면적은 몇 ha인가?",
+        "13 / 13ha"
+      ],
+      [
+        "choice",
+        "총면적이 100ha로 같은 두 숲이 있다. 가장자리 폭이 일정할 때 내부 면적이 더 큰 형태는?",
+        "정사각형",
+        null,
+        [
+          "정사각형",
+          "폭이 매우 좁고 긴 띠",
+          "같은 띠를 분리한 배열",
+          "둘레가 더 복잡한 지그재그",
+          "면적만 같으면 내부 면적도 반드시 같다."
+        ],
+        "같은 총면적에서 둘레가 짧고 양쪽 경계의 영향이 겹치지 않는 형태가 내부 공간 확보에 유리하다."
+      ],
+      [
+        "self",
+        "도로를 새로 낸 숲의 경계에서 햇빛과 바람이 늘었다. 그늘에 적응한 식물 유묘의 생존에 어떤 영향이 생길 수 있는가?",
+        "일사와 바람 증가로 토양과 공기가 건조해질 수 있다. 그늘과 습한 조건에 적응한 유묘는 수분 스트레스로 생존률이 낮아질 수 있다."
+      ],
+      [
+        "exact",
+        "서로 다른 두 군집이 만나는 전이대 자체를 가리키는 말은?",
+        "에코톤 / 전이대"
+      ],
+      [
+        "exact",
+        "경계에서 환경과 종 구성, 개체군 구조가 달라지는 현상의 이름은?",
+        "가장자리 효과"
+      ],
+      [
+        "self",
+        "숲 가장자리에서 관찰되는 종 수가 늘었지만 숲 내부종은 감소했다. 두 결과가 함께 일어날 수 있는 이유는?",
+        "경계에 주변 개방지 종과 일반종이 들어오면 해당 지점의 관찰 종 수는 늘 수 있다. 내부종은 핵심 면적 감소와 환경 변화로 따로 감소할 수 있다."
+      ]
+    ]
+  ],
+  [
+    "출제 포인트 · 농업과 해충",
+    "환경생물학 실전 연습",
+    [
+      [
+        "exact",
+        "두 해 같은 작물을 심은 뒤 셋째 해에 해충이 먹지 못하는 작물로 바꾸었다. 재배 방법은?",
+        "윤작 / 돌려짓기 / 돌려 짓기"
+      ],
+      [
+        "exact",
+        "넓은 지역에 동일한 작물을 계속 심는 재배 방식은?",
+        "단일재배 / 단일 재배 / 단작"
+      ],
+      [
+        "choice",
+        "피멘텔 사례에서 살충제를 더 써도 해충 피해율이 줄지 않은 이유로 강의의 설명과 맞는 것은?",
+        "단일재배가 늘고 윤작이 줄어 해충이 이용할 기주가 이어졌다.",
+        null,
+        [
+          "단일재배가 늘고 윤작이 줄어 해충이 이용할 기주가 이어졌다.",
+          "윤작이 증가한 결과 해충의 생활사가 더 유지됐다.",
+          "살충제가 모든 경우에 천적만 늘렸다.",
+          "기주 작물이 사라져 해충이 더 많이 번식했다.",
+          "약제 양만 증가하면 작물 손실은 반드시 감소한다."
+        ],
+        "약제 사용량이 늘었어도 기주의 시공간적 연속성이 커지면 해충 번식에 유리해질 수 있다."
+      ],
+      [
+        "self",
+        "단일재배 확대와 윤작 감소가 해충 피해 감소를 어렵게 만드는 이유를 각각 한 문장으로 설명하시오.",
+        "단일재배는 넓은 곳에 같은 먹이와 번식 장소를 공급한다. 윤작이 줄면 해충의 기주가 계절마다 반복되어 생활사를 끊기 어렵다."
+      ],
+      [
+        "choice",
+        "같은 약제를 반복 사용한 뒤 저항성 개체가 많아졌다. 원인은?",
+        "살포 전부터 있던 저항성 개체가 상대적으로 더 살아남아 번식했다.",
+        null,
+        [
+          "살포 전부터 있던 저항성 개체가 상대적으로 더 살아남아 번식했다.",
+          "감수성 개체가 살아남아 약제 없이도 저항성으로 바뀌었다.",
+          "정해진 약제량에서 모든 개체가 똑같이 생존했다.",
+          "살포 후 살아남은 개체가 모두 번식하지 못했다.",
+          "저항성 개체가 먼저 제거되어 자손을 못 남겼다."
+        ],
+        "한 세대에서 개체의 체질이 동시에 바뀐 게 아니라, 세대를 거치며 형질 빈도가 바뀐 것이다."
+      ],
+      [
+        "exact",
+        "약제가 천적을 줄인 뒤 해충이 이전보다 빠르게 증가했다. 해충의 이런 재증가를 무엇이라고 하는가?",
+        "해충 재발생 / 해충 재증가 / 재발생 / 재증가"
+      ],
+      [
+        "exact",
+        "통합 해충 관리에서 방제 비용과 예상 피해액이 같아지는 해충 밀도는?",
+        "경제적 피해수준 / 경제적 피해 수준 / 경제적 피해 한계 / 경제적 피해한계"
+      ],
+      [
+        "choice",
+        "이번 주 예찰 결과 방제수준에 도달했다. 피해수준은 아직 넘지 않았다. 통합 방제의 기본 대응은?",
+        "피해수준을 넘기 전에 필요한 방제 수단을 결정한다.",
+        null,
+        [
+          "피해수준을 넘기 전에 필요한 방제 수단을 결정한다.",
+          "피해수준을 넘기 전에는 어떤 조치도 불가능하다.",
+          "모든 비표적 생물도 함께 제거한다.",
+          "예찰을 끝내고 방제 여부는 무작위로 정한다.",
+          "해충이 전혀 없어질 때까지 무조건 같은 약을 쓴다."
+        ],
+        "방제는 피해가 이미 경제적 손실에 도달하기 전에 시작하도록 방제수준을 잡는다."
+      ],
+      [
+        "self",
+        "기피식물과 유인식물을 같이 쓰는 전략에서 두 식물을 어느 쪽에 쓰며, 해충을 어떻게 움직이는가?",
+        "기피식물은 주작물 주변에서 접근을 줄인다. 유인식물은 주작물 바깥의 별도 구역으로 해충을 끌어낸다."
+      ],
+      [
+        "exact",
+        "해충이 이용할 먹이와 은신처를 줄여 장기간 유지 가능한 해충 수가 감소했다. 감소한 변수는?",
+        "환경수용력 / 환경 수용력 / 수용력 / K"
+      ],
+      [
+        "self",
+        "살충제를 줄였지만 수확량도 크게 줄었다. 통합 방제의 성공을 약제 사용량만 보고 평가하기 어려운 이유는?",
+        "방제 목적은 약제 사용 자체보다 경제적 피해를 관리하는 데 있다. 수확·피해 규모, 비용, 천적과 비표적 영향도 함께 봐야 한다."
+      ],
+      [
+        "self",
+        "기피식물 없이 유인식물만 심었는데 해충을 제거하지도 않았다. 주작물 피해가 다시 늘어날 수 있는 이유는?",
+        "유인식물에 모인 해충이 번식한 다음 주작물로 재분산하면 유인 구역이 해충의 공급원이 될 수 있다."
+      ]
+    ]
+  ],
+  [
+    "자료 응용 · 생산과 서식지",
+    "환경생물학 실전 연습",
+    [
+      [
+        "choice",
+        "양식장 아래에서 유기물과 영양염이 증가했다. 양식장에서 온 가장 직접적인 원인은?",
+        "남은 사료와 사육 생물의 배설물",
+        null,
+        [
+          "남은 사료와 사육 생물의 배설물",
+          "양식 생물의 이름 변경",
+          "파도의 방향만 측정한 결과",
+          "사육 어류의 무게를 재는 행위",
+          "양식장 간판 불빛"
+        ],
+        "사료 찌꺼기와 배설물이 물속에 쌓일 수 있다. 분해 과정에서 산소도 소비될 수 있다."
+      ],
+      [
+        "self",
+        "양식 생산이 자연 수산물 채취 압력을 낮출 가능성과 주변 수질에 줄 수 있는 부담을 각각 쓰시오.",
+        "생산된 수산물이 야생 어획 수요 일부를 대체할 수 있다. 반면 사료 찌꺼기와 배설물이 배출되면 영양염과 유기물 부하가 높아질 수 있다."
+      ],
+      [
+        "choice",
+        "같은 질량의 오염물질을 섭취할 때 장기간 영양단계를 통해 전달될 가능성이 상대적으로 큰 물질은?",
+        "체내에 오래 남고 잘 분해·배출되지 않는 물질",
+        null,
+        [
+          "체내에 오래 남고 잘 분해·배출되지 않는 물질",
+          "흡수 즉시 모두 배출되는 물질",
+          "먹이에 들어가기 전 항상 분해되는 물질",
+          "먹이를 통해 전달될 수 없는 물질",
+          "섭식 경로가 전혀 없는 물질"
+        ],
+        "지속성과 낮은 배출률이 축적에 기여하며, 먹이망을 따라 섭취되면 농축으로 이어질 수 있다."
+      ],
+      [
+        "self",
+        "습지의 넓이는 그대로지만 새 도로로 두 조각이 되었다. 전체 면적 수치에 드러나지 않는 영향 두 가지를 쓰시오.",
+        "이동과 교배가 어려워져 조각 사이 연결성이 떨어진다. 경계가 늘면서 내부 면적과 내부 조건이 변한다."
+      ],
+      [
+        "choice",
+        "젖은 흙이 필요한 식물의 보전에서 가장 먼저 확인할 곳은?",
+        "습윤 조건이 유지되며 종자가 정착하는 미세서식지",
+        null,
+        [
+          "습윤 조건이 유지되며 종자가 정착하는 미세서식지",
+          "전체 지역에서 토양이 완전히 마른 구역",
+          "지도에 표시되는 행정경계만",
+          "햇빛이 가장 강한 곳만",
+          "개체가 절대로 도달하지 않는 곳만"
+        ],
+        "서식지 적합성과 산포 조건은 함께 중요하다."
+      ],
+      [
+        "self",
+        "큰 보전 구역 하나와 작은 습지 여러 곳의 종 목록을 비교할 때 ‘총종수’와 ‘한 장소의 평균 종 수’를 구분해야 하는 이유는?",
+        "작은 습지마다 다른 종이 살면 각각의 종 수는 적어도 여러 곳의 합집합은 클 수 있다. 보호 목표에 맞춰 장소별 종 수와 중복도를 모두 비교한다."
+      ]
+    ]
+  ]
+];
 const environmentBank={
   id:"environment-final-practice",name:"환경생물학 기말 예상문제",
-  units:finalExamUnits.map(([title,source,entries])=>[title,source,[...entries,...extraEnvironmentQuestions.get(title)]])
+  units:[...environmentExamPractice,...finalExamUnits.map(([title,source,entries])=>[title,source,[...entries,...extraEnvironmentQuestions.get(title)]])]
 };
 const plantBank={
   id:"plant-final-practice",name:"식물보전학 기말 예상문제",
@@ -1669,7 +2316,7 @@ for(const deck of decks) {
     if(localized) Object.assign(card,localized);
   }
 }
-const examBankVersionKey=storageKey+"-exam-banks-v1";
+const examBankVersionKey=storageKey+"-exam-banks-v2";
 try {
   if(!localStorage.getItem(examBankVersionKey)) {
     for(const bank of [environmentBank,plantBank]) ensureExamBank(bank.id,bank.name,bank.units);
@@ -1945,7 +2592,12 @@ function renderCard() {
   el("position").textContent=`${active.title} · ${mastered.size} / ${active.cards.length} 완료`;
   el("progress").max=active.cards.length;el("progress").value=mastered.size;
   el("kind").hidden=!card;el("source").hidden=!card?.page;el("photo").hidden=!card?.page;
-  el("answerForm").hidden=!card;el("typing").hidden=card?.kind!=="copy";
+  const hasChoices=Boolean(card?.options);
+  el("answerForm").hidden=!card||hasChoices;
+  const choices=el("quizChoices");
+  choices.hidden=!hasChoices;
+  choices.replaceChildren();
+  el("typing").hidden=card?.kind!=="copy";
   for(const name of ["next","again","knew"]) el(name).hidden=true;
   el("feedback").textContent="";
   el("playLesson").hidden=true;
@@ -1961,7 +2613,21 @@ function renderCard() {
   el("source").textContent=card.page?`PDF ${card.page}쪽`:"";
   el("question").textContent=card.question;
   paintTyping();
-  el("answer").focus();
+  if(hasChoices) {
+    shuffle(card.options).forEach((option,index)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=["①","②","③","④","⑤"][index]+" "+option;
+      button.onclick=()=>{
+        for(const choice of choices.children) choice.disabled=true;
+        const correct=option===card.answer;
+        button.classList.add(correct?"fast-correct":"fast-wrong");
+        review(correct,correct?"정답!":`정답 · ${card.answer}`);
+      };
+      choices.append(button);
+    });
+    el("question").focus();
+  } else el("answer").focus();
 }
 function punctuationIsOptional(char, previous, following) {
   if (!/\p{P}/u.test(char)) return false;
@@ -2033,10 +2699,10 @@ function review(correct, message, assisted=false) {
   el("answer").readOnly=true;
   for(const name of ["submit","hint","skip"]) el(name).disabled=true;
   el("feedback").textContent=message;
-  const guide=lessonGuides[active.title];
+  const guide=lessonGuides[active.title]||environmentPracticeGuides[active.title];
   if(guide) {
     const answer=["term","exact","blank"].includes(card.kind)?card.answer.split(" / ")[0]:card.answer;
-    showLesson("play",answer,guide);
+    showLesson("play",card.explanation||answer,guide);
   }
   el("next").hidden=correct===null;
   el("again").hidden=correct!==null;
@@ -2158,6 +2824,16 @@ function renderAccuracy() {
     }
   }
 }
+const environmentPracticeGuides={
+  "출제 포인트 · 멸종과 HIPPCO": "사례를 읽고 직접적인 압력을 먼저 분류해. H 서식지, I 침입외래종, P 인구·자원, P 오염, C 기후, O 과잉 이용.",
+  "출제 포인트 · 분포와 섬": "개체 사이 간격을 먼저 봐. 무리면 집괴, 일정한 거리면 균일, 뚜렷한 무리나 간격이 없으면 무작위. 섬에서는 거리가 이입에, 면적이 절멸에 연결돼.",
+  "출제 포인트 · 외래종과 먹이망": "유입 → 야생 출현 → 정착 → 확산의 순서를 봐. 한 개체 안은 축적, 먹이망 위로는 농축이야.",
+  "출제 포인트 · 협약과 법": "국경을 넘는 야생동식물 거래는 CITES, 습지는 람사르, 보전·지속가능한 이용·이익 공유는 생물다양성협약.",
+  "출제 포인트 · 산불과 산림": "무엇이 타는지 봐. 땅속 유기물층은 지중, 바닥의 낙엽·풀은 지표, 나무 꼭대기 쪽은 수관이야.",
+  "출제 포인트 · 가장자리 계산": "각 변에서 양쪽 가장자리 폭을 빼. 내부 면적을 m²로 계산하고 10,000으로 나누면 ha야.",
+  "출제 포인트 · 농업과 해충": "윤작은 기주를 끊고, 자연선택은 약제에 살아남는 개체의 자손 비율을 높여. 방제수준은 대응에 착수하는 기준이야.",
+  "자료 응용 · 생산과 서식지": "원인 → 물이나 먹이망을 타고 전달되는 과정 → 개체군·서식지의 변화를 한 줄씩 연결해."
+};
 const fastChoices={
   "environment": [
     {
@@ -2528,6 +3204,9 @@ const fastChoices={
     }
   ]
 };
+fastChoices.environment.push(...environmentExamPractice.flatMap(([title,,entries])=>
+  entries.filter(([kind])=>kind==="choice").map(([,question,answer,,options,explanation])=>
+    ({question,answer,options,explanation,guide:environmentPracticeGuides[title]}))));
 const lastFastStart=new Map();
 let fastRound=null;
 let fastTimer;
@@ -2642,7 +3321,7 @@ function startFastRound(course,mode) {
   clearInterval(fastTimer);
   const bank=course==="environment"?environmentBank:plantBank;
   const items=mode==="choice"?fastChoices[course]:bank.units.flatMap(([title, ,entries])=>
-    entries.map(([kind,question,answer])=>({question,guide:lessonGuides[title],answer:kind==="term"||kind==="exact"?answer.split(" / ")[0]:answer})));
+    entries.map(([kind,question,answer])=>({question,guide:lessonGuides[title]||environmentPracticeGuides[title],answer:kind==="term"||kind==="exact"?answer.split(" / ")[0]:answer})));
   const key=course+"-"+mode;
   const pending=shuffle(items,lastFastStart.get(key));
   if(mode==="recall" && pending[0].question===lastFastStart.get(key)?.question) {
