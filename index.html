@@ -189,6 +189,12 @@ box-shadow:inset 1px -2px 2px #fff9,0 3px 4px #392c411a;
 .speech{padding:13px 17px 10px;margin-bottom:9px}
 .speech::after{left:-12px;top:25px;bottom:auto;width:25px;height:20px;transform:rotate(75deg) skewX(-15deg)}
 
+.exam-deck-group{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;background:#fff7fb;margin:8px 0}
+.exam-deck-group summary{cursor:pointer;padding:10px 12px;color:var(--pink)}
+.exam-deck-group summary small{margin-left:8px}
+.exam-deck-group .deskgrid{padding:0 12px}
+#writtenRubric{padding:10px 12px;background:#fff6fa;border:1px solid var(--line);border-radius:7px;margin:10px 0}
+#writtenRubric ul{margin:6px 0 0;padding-left:20px}
 </style>
 <main>
 
@@ -264,7 +270,8 @@ box-shadow:inset 1px -2px 2px #fff9,0 3px 4px #392c411a;
 </form>
 <p id="quizReaction" class="pixel-bubble" role="status" hidden></p>
 <p id="feedback" class="feedback status" aria-live="polite"></p>
-<div class="row"><button id="again" hidden>다시 연습</button><button id="knew" hidden>맞혔어요</button><button id="next" class="primary" hidden>다음 문제</button></div>
+<section id="writtenRubric" hidden aria-label="서술형 핵심 확인"></section>
+<div class="row"><button id="again" hidden>다시 연습</button><button id="partial" hidden>부분 정답 · 다시 보기</button><button id="knew" hidden>핵심을 맞혔어요</button><button id="next" class="primary" hidden>다음 문제</button></div>
 <details id="playLesson" class="lesson" hidden>
   <summary>해설 보기</summary>
   <p><strong>핵심 해설</strong><span id="playLessonReason"></span></p>
@@ -590,6 +597,7 @@ function fillGroupSelect(select, includeAll, value) {
   }
   select.value=options.some(([id])=>id===value)?value:(includeAll?"all":"");
 }
+let examPracticeExpanded=false;
 function renderDesks() {
   const importGroup=el("importGroup");
   fillGroupSelect(importGroup,false,importGroup.value);
@@ -599,6 +607,25 @@ function renderDesks() {
   const grid = el("desks");
   grid.replaceChildren();
   const visibleDecks=visibleStudyDecks();
+  const practice=visibleDecks.filter(deck=>deck.source==="환경생물학 실전 연습");
+  let practiceGrid;
+  if(practice.length) {
+    const section=document.createElement("details");
+    section.className="exam-deck-group";
+    section.open=examPracticeExpanded;
+    section.ontoggle=()=>{if(section.isConnected) examPracticeExpanded=section.open;};
+    const heading=document.createElement("summary");
+    heading.textContent="환경생물학 · 출제 포인트";
+    const progress=document.createElement("small");
+    const completed=practice.reduce((sum,deck)=>sum+deck.mastered.length,0);
+    const total=practice.reduce((sum,deck)=>sum+deck.cards.length,0);
+    progress.textContent=`${completed}/${total} 완료 · ${practice.length}개 주제`;
+    heading.append(progress);
+    practiceGrid=document.createElement("div");
+    practiceGrid.className="deskgrid";
+    section.append(heading,practiceGrid);
+    grid.append(section);
+  }
   for(const deck of visibleDecks) {
     const button = document.createElement("button");
     const canvas = document.createElement("canvas");
@@ -607,9 +634,10 @@ function renderDesks() {
     drawDesk(canvas,done);
     button.className=done?"desk done":"desk";
     const title=document.createElement("strong"), detail=document.createElement("small");
-    title.textContent=deck.title;
+    const isPractice=deck.source==="환경생물학 실전 연습";
+    title.textContent=isPractice?deck.title.replace(/^(출제 포인트|자료 응용) · /,""):deck.title;
     const group=studyGroups.find(group=>group.id===deck.group);
-    detail.textContent=`${count} / ${deck.cards.length} 완료 · ${groupFilter==="all" && group?group.name:deck.source}`;
+    detail.textContent=isPractice?`${count} / ${deck.cards.length} 완료`:`${count} / ${deck.cards.length} 완료 · ${groupFilter==="all" && group?group.name:deck.source}`;
     button.append(canvas,title,detail);
     button.onclick=()=>start(deck);
     const entry=document.createElement("div"), remove=document.createElement("button");
@@ -625,7 +653,7 @@ function renderDesks() {
     move.onclick=()=>openGroupDialog(deck);
     actions.append(move,remove);
     entry.append(button,actions);
-    grid.append(entry);
+    (isPractice?practiceGrid:grid).append(entry);
   }
 }
 function deleteDesk(deck) {
@@ -2599,9 +2627,10 @@ function renderCard() {
   choices.hidden=!hasChoices;
   choices.replaceChildren();
   el("typing").hidden=card?.kind!=="copy";
-  for(const name of ["next","again","knew"]) el(name).hidden=true;
+  for(const name of ["next","again","partial","knew"]) el(name).hidden=true;
   el("feedback").textContent="";
   el("playLesson").hidden=true;
+  el("writtenRubric").hidden=true;
   el("answer").value="";el("answer").readOnly=false;
   for(const name of ["submit","hint","skip"]) el(name).disabled=false;
   if(!card) {
@@ -2687,6 +2716,491 @@ function showReaction(id,name,correct) {
   bubble.textContent=`${name} · ${reactions[correct?0:1]}`;
   bubble.hidden=false;
 }
+const writtenRubrics={
+  "북극곰이 해빙 위에서 사냥한다는 조건을 이용하여 해빙 감소가 번식에 영향을 주는 과정을 세 단계로 쓰시오.": [
+    [
+      "해빙 감소",
+      [
+        "해빙",
+        "바다얼음",
+        "얼음 감소"
+      ]
+    ],
+    [
+      "사냥 기회 감소",
+      [
+        "사냥",
+        "먹이",
+        "포획"
+      ]
+    ],
+    [
+      "번식·새끼 생존 저하",
+      [
+        "번식",
+        "새끼",
+        "출산"
+      ]
+    ]
+  ],
+  "한 종에 대한 과잉 채취와 기후변화가 동시에 작용한다. 각 요인이 개체군에 영향을 주는 경로를 하나씩 쓰시오.": [
+    [
+      "채취로 개체 직접 감소",
+      [
+        "채취",
+        "포획",
+        "남획",
+        "개체 제거"
+      ]
+    ],
+    [
+      "기후로 환경·먹이 변화",
+      [
+        "환경",
+        "서식",
+        "먹이"
+      ]
+    ],
+    [
+      "생존 또는 번식 저하",
+      [
+        "생존",
+        "번식"
+      ]
+    ]
+  ],
+  "먹이 그 자체와 포식자 회피라는 두 요인으로 동물이 무리 지어 분포하는 이유를 각각 쓰시오.": [
+    [
+      "먹이가 모인 장소에 집중",
+      [
+        "먹이",
+        "자원"
+      ]
+    ],
+    [
+      "무리로 위험 완화",
+      [
+        "포식",
+        "위험",
+        "경계",
+        "감지"
+      ]
+    ]
+  ],
+  "같은 20종을 유지한 섬의 봄·가을 종 목록이 달랐다. 섬 생물지리에서 이 관찰을 설명하시오.": [
+    [
+      "이입과 절멸이 계속됨",
+      [
+        "이입",
+        "유입",
+        "들어오"
+      ]
+    ],
+    [
+      "같은 수가 들어오고 사라짐",
+      [
+        "절멸",
+        "사라",
+        "없어"
+      ]
+    ],
+    [
+      "종 구성은 달라짐",
+      [
+        "구성",
+        "교체",
+        "종 목록"
+      ]
+    ]
+  ],
+  "외래 포식어 도입 뒤 소형 어류는 줄고 소형 어류가 먹던 물벼룩은 늘었다. 두 변화가 연결되는 과정을 쓰시오.": [
+    [
+      "외래 포식어가 소형 어류를 줄임",
+      [
+        "소형 어류",
+        "작은 물고기",
+        "소형 물고기"
+      ]
+    ],
+    [
+      "물벼룩을 잡아먹는 압력 감소",
+      [
+        "포식압",
+        "포식 압력",
+        "덜 잡아먹"
+      ]
+    ],
+    [
+      "물벼룩 증가",
+      [
+        "물벼룩"
+      ]
+    ]
+  ],
+  "항구에서 외래 유생이 함께 들어오는 과정을 출항지의 취수와 도착지의 배출을 모두 포함해 쓰시오.": [
+    [
+      "출항지에서 유생이 섞인 물을 채움",
+      [
+        "채우",
+        "채울",
+        "취수",
+        "탱크"
+      ]
+    ],
+    [
+      "도착지에서 방류",
+      [
+        "배출",
+        "방류",
+        "버리"
+      ]
+    ],
+    [
+      "유생이 새 해역으로 들어옴",
+      [
+        "유생",
+        "생물",
+        "알"
+      ]
+    ]
+  ],
+  "어떤 종은 국제 밀거래, 다른 종은 국내 습지 매립이 주요 위협이다. 두 위협에 필요한 대응이 왜 다른가?": [
+    [
+      "국제거래 규제나 단속",
+      [
+        "거래",
+        "허가",
+        "단속"
+      ]
+    ],
+    [
+      "국내 습지와 서식지 보호",
+      [
+        "매립",
+        "습지",
+        "서식지",
+        "개발"
+      ]
+    ]
+  ],
+  "밀거래 압수 건수가 느는 것만으로 야생종 피해가 늘었다고 볼 수 없는 이유와 함께 볼 자료를 쓰시오.": [
+    [
+      "단속 변화로 적발 건수가 달라짐",
+      [
+        "단속",
+        "적발",
+        "수색"
+      ]
+    ],
+    [
+      "야생 개체군 추세 등 별도 자료",
+      [
+        "개체군",
+        "개체 수",
+        "서식"
+      ]
+    ]
+  ],
+  "한 나라의 식물 유전자원으로 의약품을 개발하려 한다. 이 사례에 생물다양성협약의 목표 두 가지를 적용하시오.": [
+    [
+      "회복 가능한 수준으로 이용",
+      [
+        "지속",
+        "채취",
+        "회복"
+      ]
+    ],
+    [
+      "이용 이익의 공정한 공유",
+      [
+        "이익",
+        "혜택",
+        "공유",
+        "분배"
+      ]
+    ]
+  ],
+  "지표의 불이 수관으로 옮겨붙는 경로를, 아래층과 위층 연료를 모두 넣어서 설명하시오.": [
+    [
+      "지표의 풀·낙엽에서 시작",
+      [
+        "지표",
+        "낙엽",
+        "풀"
+      ]
+    ],
+    [
+      "관목이나 낮은 가지를 타고 올라감",
+      [
+        "관목",
+        "낮은 가지",
+        "수직"
+      ]
+    ],
+    [
+      "수관에 도달",
+      [
+        "수관",
+        "나무 꼭대기"
+      ]
+    ]
+  ],
+  "피해 면적이 같아도 한 곳은 표토가 남고 다른 한 곳은 표토까지 유실됐다. 어느 곳의 회복이 느리며 왜 그런가?": [
+    [
+      "표토 유실 지역의 회복 지연",
+      [
+        "표토",
+        "토양",
+        "유실"
+      ]
+    ],
+    [
+      "종자·뿌리·유기물 손실",
+      [
+        "종자",
+        "씨앗",
+        "뿌리",
+        "유기물"
+      ]
+    ],
+    [
+      "발아 및 정착 조건 악화",
+      [
+        "발아",
+        "정착",
+        "수분",
+        "회복"
+      ]
+    ]
+  ],
+  "산림 벌채 뒤 하천의 탁도가 높아지는 과정을 강우에서 하천까지 연결하시오.": [
+    [
+      "수관·낙엽층·뿌리 손실",
+      [
+        "수관",
+        "낙엽",
+        "뿌리"
+      ]
+    ],
+    [
+      "유출이나 침식 증가",
+      [
+        "유출",
+        "침식"
+      ]
+    ],
+    [
+      "토사 유입과 탁도 증가",
+      [
+        "토사",
+        "흙탕물",
+        "탁도"
+      ]
+    ]
+  ],
+  "도로를 새로 낸 숲의 경계에서 햇빛과 바람이 늘었다. 그늘에 적응한 식물 유묘의 생존에 어떤 영향이 생길 수 있는가?": [
+    [
+      "햇빛·바람 증가로 건조해짐",
+      [
+        "건조",
+        "마르",
+        "습도"
+      ]
+    ],
+    [
+      "유묘의 수분 스트레스 또는 생존 저하",
+      [
+        "스트레스",
+        "생존",
+        "고사",
+        "말라"
+      ]
+    ]
+  ],
+  "숲 가장자리에서 관찰되는 종 수가 늘었지만 숲 내부종은 감소했다. 두 결과가 함께 일어날 수 있는 이유는?": [
+    [
+      "경계로 일반종·개방지 종 유입",
+      [
+        "일반종",
+        "개방지",
+        "경계종",
+        "외부종"
+      ]
+    ],
+    [
+      "내부 면적이나 환경 악화",
+      [
+        "핵심 면적",
+        "내부 면적",
+        "내부 서식지",
+        "미기후"
+      ]
+    ],
+    [
+      "내부종 감소",
+      [
+        "내부종",
+        "내부 종"
+      ]
+    ]
+  ],
+  "단일재배 확대와 윤작 감소가 해충 피해 감소를 어렵게 만드는 이유를 각각 한 문장으로 설명하시오.": [
+    [
+      "단일재배가 기주를 연속으로 공급",
+      [
+        "기주",
+        "숙주",
+        "먹이",
+        "같은 작물"
+      ]
+    ],
+    [
+      "윤작 감소로 생활사 유지",
+      [
+        "생활사",
+        "번식",
+        "다음 세대"
+      ]
+    ]
+  ],
+  "기피식물과 유인식물을 같이 쓰는 전략에서 두 식물을 어느 쪽에 쓰며, 해충을 어떻게 움직이는가?": [
+    [
+      "기피식물로 주작물 접근 차단",
+      [
+        "기피",
+        "밀어",
+        "접근"
+      ]
+    ],
+    [
+      "유인식물로 다른 곳에 유도",
+      [
+        "유인",
+        "끌어"
+      ]
+    ]
+  ],
+  "살충제를 줄였지만 수확량도 크게 줄었다. 통합 방제의 성공을 약제 사용량만 보고 평가하기 어려운 이유는?": [
+    [
+      "작물 피해·수확량 또는 경제성",
+      [
+        "수확량",
+        "수확",
+        "피해",
+        "수익",
+        "비용"
+      ]
+    ],
+    [
+      "천적이나 비표적 등 부작용",
+      [
+        "천적",
+        "비표적",
+        "생태계",
+        "환경"
+      ]
+    ]
+  ],
+  "기피식물 없이 유인식물만 심었는데 해충을 제거하지도 않았다. 주작물 피해가 다시 늘어날 수 있는 이유는?": [
+    [
+      "유인 장소에서 생존·번식",
+      [
+        "번식",
+        "증식",
+        "늘어"
+      ]
+    ],
+    [
+      "주작물로 다시 퍼짐",
+      [
+        "재분산",
+        "재유입",
+        "퍼지",
+        "돌아"
+      ]
+    ]
+  ],
+  "양식 생산이 자연 수산물 채취 압력을 낮출 가능성과 주변 수질에 줄 수 있는 부담을 각각 쓰시오.": [
+    [
+      "야생 어획 수요 대체 가능",
+      [
+        "어획",
+        "어업",
+        "야생"
+      ]
+    ],
+    [
+      "사료·배설물로 수질 부담",
+      [
+        "사료",
+        "배설물",
+        "영양염",
+        "유기물"
+      ]
+    ]
+  ],
+  "습지의 넓이는 그대로지만 새 도로로 두 조각이 되었다. 전체 면적 수치에 드러나지 않는 영향 두 가지를 쓰시오.": [
+    [
+      "이동·교배 또는 연결성 감소",
+      [
+        "이동",
+        "교배",
+        "연결",
+        "유전자"
+      ]
+    ],
+    [
+      "가장자리 증가나 내부 면적 감소",
+      [
+        "가장자리",
+        "내부 면적",
+        "내부 서식"
+      ]
+    ]
+  ],
+  "큰 보전 구역 하나와 작은 습지 여러 곳의 종 목록을 비교할 때 ‘총종수’와 ‘한 장소의 평균 종 수’를 구분해야 하는 이유는?": [
+    [
+      "여러 장소의 종 목록 합집합",
+      [
+        "합집합",
+        "전체 종",
+        "총종",
+        "모든 종"
+      ]
+    ],
+    [
+      "장소별 평균과 종 중복의 차이",
+      [
+        "평균",
+        "중복",
+        "겹치",
+        "각 장소"
+      ]
+    ]
+  ]
+};
+function showWrittenRubric(question,answer) {
+  const panel=el("writtenRubric");
+  const criteria=writtenRubrics[question];
+  const instruction=document.createElement("div");
+  instruction.textContent=criteria?
+    "뜻이 같으면 표현과 문장 순서는 자유야. 아래 표시를 참고해 인과관계까지 맞는지 직접 확인해.":
+    "모범 답안과 표현이 달라도 핵심 내용과 인과관계가 맞으면 ‘핵심을 맞혔어요’를 골라.";
+  panel.replaceChildren(instruction);
+  if(criteria) {
+    const normalizeWords=value=>value.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"").toLowerCase();
+    const written=normalizeWords(answer);
+    const list=document.createElement("ul");
+    for(const [label,aliases] of criteria) {
+      const row=document.createElement("li");
+      const found=aliases.some(alias=>written.includes(normalizeWords(alias)));
+      row.textContent=(found?"관련 표현 발견 · ":"직접 확인 · ")+label;
+      list.append(row);
+    }
+    panel.append(list);
+  }
+  panel.hidden=false;
+}
 function review(correct, message, assisted=false) {
   outcome=correct;
   el("quizReaction").hidden=correct===null;
@@ -2709,10 +3223,14 @@ function review(correct, message, assisted=false) {
   el("next").hidden=correct===null;
   el("again").hidden=correct!==null;
   el("knew").hidden=correct!==null||hinted;
+  el("partial").hidden=correct!==null;
   (correct===null?el("again"):el("next")).focus();
 }
-function advance(correct) {
-  if(outcome===null) {
+function advance(correct,partial=false) {
+  if(partial) {
+    el("quizReaction").textContent=`${quizHost} · 잘 잡은 핵심은 두고, 빠진 연결만 한 번 더 보자.`;
+    el("quizReaction").hidden=false;
+  } else if(outcome===null) {
     recordAccuracy(correct);
     showReaction("quizReaction",quizHost,correct);
   } else el("quizReaction").hidden=true;
@@ -2728,7 +3246,11 @@ el("answer").oninput=paintTyping;
 el("answerForm").onsubmit=event=>{
   event.preventDefault();
   if(!card||el("answer").readOnly||!el("answer").value.trim()) return;
-  if(card.kind==="self") {review(null,`모범 답안\n${card.answer}\n핵심이 내 답에 있었는지 확인해 봐.`);return;}
+  if(card.kind==="self") {
+    review(null,`모범 답안\n${card.answer}`);
+    showWrittenRubric(card.question,el("answer").value);
+    return;
+  }
   const correct=matches(el("answer").value,card.answer,card.kind);
   review(correct&&!hinted,correct?(hinted?"힌트 없이 한 번 더 풀어 보자.":"정답!"):`정답 · ${card.answer}\n잠시 뒤 한 번 더 나와.`,correct&&hinted);
 };
@@ -2742,6 +3264,7 @@ el("hint").onclick=()=>{
 };
 el("next").onclick=()=>advance(outcome);
 el("again").onclick=()=>advance(false);
+el("partial").onclick=()=>advance(false,true);
 el("knew").onclick=()=>advance(true);
 const lessonGuides={
   "멸종과 생물다양성": "‘어디에서 사라졌나 → 얼마나 남았나 → 어떤 역할을 잃었나’ 순서로 써. 멸종 원인을 묻는다면 압력 하나를 이름 붙인 뒤 어떤 자원이나 생활사에 영향을 주는지 연결해.",
