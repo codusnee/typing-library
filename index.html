@@ -2680,7 +2680,7 @@ function start(deck,host={name:"랏코 선생님",url:new URL("assets/models/rak
   mastered=new Set(deck.mastered);
   if(mastered.size===deck.cards.length) mastered.clear();
   const remaining=deck.cards.map((_,i)=>i).filter(i=>!mastered.has(i));
-  queue=deck.orderedPractice?remaining:shuffle(remaining,previousDeckStart.get(deck));
+  queue=shuffle(remaining,previousDeckStart.get(deck));
   previousDeckStart.set(deck,queue[0]);
   renderAccuracy();
   el("lobby").hidden=true;el("home").hidden=false;el("play").hidden=false;
@@ -4391,11 +4391,11 @@ function ensureCgTyping() {
     group={id:cgTypingId,name:cgTypingName};
     studyGroups.push(group);
   }
-  const additions=cgTypingUnits.flatMap(([title,entries],index)=>{
+  const additions=cgTypingUnits.flatMap(([title,entries])=>{
     if(decks.some(deck=>deck.group===group.id&&deck.title===title&&deck.source===cgTypingName)) return [];
     const cards=entries.map(([kind,question,answer,explanation])=>({...makeCard(kind,question,answer),
       explanation,typingGuide:true}));
-    return [{title,source:cgTypingName,group:group.id,cards,mastered:[],orderedPractice:index===0}];
+    return [{title,source:cgTypingName,group:group.id,cards,mastered:[]}];
   });
   decks.push(...additions);
   return group;
@@ -4861,6 +4861,7 @@ const huntDialog=el("conceptHunt");
 const huntSubject=el("huntSubject"),huntChapter=el("huntChapter");
 const huntInput=el("huntInput");
 let huntRound=null,huntTimer;
+const previousHuntStart=new WeakMap();
 function huntChapters() {
   return conceptHuntCourses[huntSubject.selectedIndex].chapters;
 }
@@ -4952,7 +4953,9 @@ function settleHuntTarget(correct) {
 }
 function startConceptHunt() {
   const {cards}=huntChapters()[huntChapter.selectedIndex];
-  huntRound={cards,queue:[...cards],missed:new Set(),wave:0,number:0};
+  const queue=shuffle(cards,previousHuntStart.get(cards));
+  previousHuntStart.set(cards,queue[0]);
+  huntRound={cards,queue,missed:new Set(),wave:0,number:0};
   el("huntUsagi").src=new URL("assets/models/usagi.glb",document.baseURI).href;
   loadModelViewer().catch(()=>{});
   showHuntPage("huntRun");
