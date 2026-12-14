@@ -18,7 +18,7 @@ const html=document.createElement("div");html.innerHTML=
 '<div class="t-actions"><button id="pReveal" type="button" hidden>모범답안 확인</button><button id="pRight" type="button" hidden>맞혔어</button><button id="pWrong" type="button" hidden>다시 공부</button><button id="pNext" type="button" hidden>다음 문제 →</button></div><div id="pExplanation" hidden></div><p id="pScore" role="status"></p></dialog>';
 document.body.append(...html.children);
 const t=$("teacherDialog"),p=$("plantPracticeDialog");
-let host={name:"랏코",url:new URL("rakko.glb",document.baseURI).href},course,index=0,generation=0,pdfDocs=new Map();
+let host={name:"랏코",url:new URL("assets/models/rakko.glb",document.baseURI).href},course,index=0,generation=0,pdfDocs=new Map();
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const put=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
 const progress=get("typing-library-teacher-progress-v1",{});
@@ -29,7 +29,7 @@ function stopVoice(){if("speechSynthesis" in window)window.speechSynthesis.cance
 function render(){stopVoice();const s=course.slides[index];$("tPage").value=String(index);$("tTitle").textContent=s.title;$("tSpeech").textContent=s.text;$("tPosition").textContent=course.title+" · "+(index+1)+" / "+course.slides.length;$("tProgress").max=course.slides.length;$("tProgress").value=index+1;$("tPrev").disabled=index===0;$("tNext").disabled=index===course.slides.length-1;progress[course.id]=index;put("typing-library-teacher-progress-v1",progress);put("typing-library-teacher-course-v1",course.id);const cg=course.subject==="컴퓨터그래픽스";$("tSource").hidden=!cg;$("tPractice").hidden=cg;$("tFoot").textContent=cg?"원본 교안 페이지 순서와 연결되는 자체 작성 해설 · 원본 미포함":"HWP 필기 날짜와 주제 순서 · 기출 보충은 별도로 표시";renderPDF()}
 async function renderPDF(){const token=++generation,canvas=$("tCanvas");canvas.hidden=true;$("tStatus").textContent="";if(!course||course.subject!=="컴퓨터그래픽스")return;const pdf=pdfDocs.get(course.id);if(!pdf){$("tStatus").textContent="원본 없이도 설명을 들을 수 있어요.";return}try{$("tStatus").textContent="원본 페이지 읽는 중…";const page=await pdf.getPage(course.slides[index].page);const image=await rasterPage(page,1500);if(token!==generation)return;canvas.width=image.width;canvas.height=image.height;canvas.getContext("2d").drawImage(image,0,0);canvas.hidden=false;$("tStatus").textContent=""}catch(e){if(token===generation)$("tStatus").textContent=e.message||"페이지를 읽지 못했어요."}}
 $("tPDF").onchange=async()=>{const file=$("tPDF").files[0],chosen=course;if(!file)return;const token=++generation;$("tCanvas").hidden=true;$("tStatus").textContent="PDF 확인 중…";let task;try{const mod=await getPdfModule();task=mod.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});const pdf=await task.promise;if(pdf.numPages!==chosen.slides.length)throw Error("이 강의는 "+chosen.slides.length+"페이지입니다. 해당 교안을 선택해 주세요.");const old=pdfDocs.get(chosen.id);pdfDocs.set(chosen.id,pdf);if(old)old.destroy().catch(()=>{});if(course===chosen&&t.open)renderPDF()}catch(e){if(task)await task.destroy().catch(()=>{});if(token===generation)$("tStatus").textContent=e.message||"PDF를 읽지 못했어요."}};
-function openTeacher(selected,subject){host=selected||{name:"랏코",url:new URL("rakko.glb",document.baseURI).href};$("tSpeaker").textContent=host.name.replace(/ 선생님$/,"")+" 선생님";const portrait=$("tPortrait");portrait.replaceChildren();if(host.url){const model=document.createElement("model-viewer");model.setAttribute("src",host.url);model.setAttribute("alt",host.name);model.setAttribute("interaction-prompt","none");portrait.append(model);loadModelViewer().catch(()=>{})}else if(host.animal){const canvas=document.createElement("canvas");canvas.width=32;canvas.height=32;canvas.style.width="100%";canvas.style.imageRendering="pixelated";drawNpc(canvas,host.animal);portrait.append(canvas)}const prev=courses.find(c=>c.id===get("typing-library-teacher-course-v1","07"));$("tSubject").value=subject||prev?.subject||"컴퓨터그래픽스";setSubject(prev?.id);if(!t.open)t.showModal()}
+function openTeacher(selected,subject){host=selected||{name:"랏코",url:new URL("assets/models/rakko.glb",document.baseURI).href};$("tSpeaker").textContent=host.name.replace(/ 선생님$/,"")+" 선생님";const portrait=$("tPortrait");portrait.replaceChildren();if(host.url){const model=document.createElement("model-viewer");model.setAttribute("src",host.url);model.setAttribute("alt",host.name);model.setAttribute("interaction-prompt","none");portrait.append(model);loadModelViewer().catch(()=>{})}else if(host.animal){const canvas=document.createElement("canvas");canvas.width=32;canvas.height=32;canvas.style.width="100%";canvas.style.imageRendering="pixelated";drawNpc(canvas,host.animal);portrait.append(canvas)}const prev=courses.find(c=>c.id===get("typing-library-teacher-course-v1","07"));$("tSubject").value=subject||prev?.subject||"컴퓨터그래픽스";setSubject(prev?.id);if(!t.open)t.showModal()}
 $("tClose").onclick=()=>t.close();t.addEventListener("close",()=>{generation++;stopVoice()});$("tSubject").onchange=()=>setSubject();$("tCourse").onchange=setCourse;$("tPage").onchange=()=>{index=Number($("tPage").value);render()};$("tPrev").onclick=()=>{if(index>0){index--;render()}};$("tNext").onclick=()=>{if(index+1<course.slides.length){index++;render()}};
 $("tVoice").onclick=()=>{if(!("speechSynthesis" in window)){$("tVoice").textContent="음성 미지원";return}if(speechSynthesis.speaking){stopVoice();return}const u=new SpeechSynthesisUtterance(course.slides[index].text);u.lang="ko-KR";u.rate=.94;u.onend=u.onerror=()=>{$("tVoice").textContent="음성 읽기"};$("tVoice").textContent="읽기 중지";speechSynthesis.speak(u)};
 let queue=[],current=null,graded=false,correct=0,wrong=0;
@@ -44,28 +44,47 @@ $("tPractice").onclick=()=>{t.close();openPractice()};
 const b=(label,fn)=>{const x=document.createElement("button");x.type="button";x.textContent=label;x.onclick=fn;return x};
 $("npcForm").querySelector(".row").prepend(b("수업 듣기",()=>{const h=selectedHost;$("npcDialog").close();openTeacher(h)}));
 const shortcuts=$("plantExam").parentElement;shortcuts.append(b("📖 수업 듣기",()=>openTeacher()),b("식물보전학 · 난이도별 실전",openPractice));
-// Consolidate generated practice decks by difficulty, retaining mastered question indices.
 const grouped=new Map(["하","중","상"].map(level=>["기출 응용 · "+level,[]]));
 for(const q of bank)grouped.get("기출 응용 · "+q.level).push(["self",q.question,q.answer+" — "+q.explanation]);
 plantBank.units.push(...[...grouped].map(([title,entries])=>[title,"식물보전학 기말",entries]));
-let migrated=false;
-for(const [title,entries] of grouped){
-  const matching=decks.filter(d=>d.source==="식물보전학 기말" && (d.title===title||d.title.startsWith(title+" · ")));
-  const byGroup=new Map();
-  for(const d of matching){const g=d.group||"";if(!byGroup.has(g))byGroup.set(g,[]);byGroup.get(g).push(d)}
-  for(const [group,oldDecks] of byGroup){
-    if(!oldDecks.some(d=>d.title!==title)&&oldDecks.length===1)continue;
-    const cards=[],indices=new Map(),completed=new Set();
-    for(const d of oldDecks){
+
+function mergePracticeDecks(existing,groups,units,plantId,plantName,seed){
+  const normalize=s=>String(s??"").normalize("NFC").trim();
+  const recognized=d=>/^기출 응용\s*·\s*(하|중|상)(?:\s*·\s*.+)?$/.test(normalize(d.title))&&(
+    ["식물보전학 기말","식물보전학 기말 예상문제"].includes(normalize(d.source))||
+    groups.some(g=>g.id===d.group&&(g.id===plantId||g.name===plantName))
+  );
+  const legacy=existing.filter(d=>recognized(d)&&!units.has(normalize(d.title)));
+  const existingPractice=existing.filter(recognized);
+  if(!legacy.length&&!seed&&existingPractice.length===new Set(existingPractice.map(d=>normalize(d.title))).size)return {decks:existing,changed:false};
+  let group=groups.find(g=>g.id===plantId||g.name===plantName);
+  if(!group&&!existingPractice.length)return {decks:existing,changed:false};
+  if(!group){group={id:plantId,name:plantName};groups.push(group)}
+  const first=existing.findIndex(recognized);
+  const rest=existing.filter(d=>!recognized(d));
+  const merged=[];
+  for(const [title,entries] of units){
+    const level=title.split(" · ")[1];
+    const old=existingPractice.filter(d=>normalize(d.title).match(/^기출 응용\s*·\s*(하|중|상)/)?.[1]===level);
+    const cards=[],lookup=new Map(),mastered=new Set();
+    for(const entry of entries){const card=makeCard(...entry);lookup.set(normalize(card.question),cards.length);cards.push(card)}
+    for(const d of old){
       const done=new Set(d.mastered||[]);
-      d.cards.forEach((card,i)=>{const key=card.question;if(!indices.has(key)){indices.set(key,cards.length);cards.push(card)}if(done.has(i))completed.add(indices.get(key))});
+      (d.cards||[]).forEach((card,i)=>{
+        const key=normalize(card.question);
+        if(!lookup.has(key)){lookup.set(key,cards.length);cards.push(card)}
+        if(done.has(i))mastered.add(lookup.get(key))
+      });
     }
-    const first=Math.min(...oldDecks.map(d=>decks.indexOf(d)));
-    decks=decks.filter(d=>!oldDecks.includes(d));
-    decks.splice(first,0,{...oldDecks[0],title,group,cards,mastered:[...completed].sort((a,b)=>a-b)});
-    migrated=true;
+    merged.push({title,source:"식물보전학 기말",group:group.id,cards,mastered:[...mastered].sort((a,b)=>a-b)});
   }
+  rest.splice(first<0?rest.length:first,0,...merged);
+  return {decks:rest,changed:true};
 }
-if(migrated){save();renderDesks()}
+let practiceSeed=true;
+try{practiceSeed=localStorage.getItem(storageKey+"-plant-difficulty-v2")!=="1"}catch{}
+const migrationResult=mergePracticeDecks(decks,studyGroups,grouped,plantBank.id,plantBank.name,practiceSeed);
+if(migrationResult.changed){decks=migrationResult.decks;save();renderDesks()}
+try{if(migrationResult.changed||studyGroups.some(g=>g.id===plantBank.id||g.name===plantBank.name))localStorage.setItem(storageKey+"-plant-difficulty-v2","1")}catch{}
 fastChoices.plant.push(...bank.filter(q=>q.options).map(q=>({question:q.question,answer:q.answer,options:q.options,explanation:q.explanation,guide:q.guide})));
 })();

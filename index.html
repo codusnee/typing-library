@@ -1877,7 +1877,7 @@ const defaultModels = [
   try {
     await loadModelViewer();
     for(const [name,label] of defaultModels) {
-      if(!modelURLs.has(name)) addModel(name,new URL(name,document.baseURI).href,label);
+      if(!modelURLs.has(name)) addModel(name,new URL("assets/models/"+name,document.baseURI).href,label);
     }
     if(!el("lobby").hidden) greetStudyRoom("하치와레");
     const files=(await sourceStore("readonly",store=>store.getAll())).filter(file=>/\.glb$/i.test(file.name));
@@ -1925,7 +1925,7 @@ function getDemoDeck() {
   ],"예제");
 }
 el("demo").onclick=()=>start(getDemoDeck());
-function start(deck,host={name:"랏코 선생님",url:new URL("rakko.glb",document.baseURI).href}) {
+function start(deck,host={name:"랏코 선생님",url:new URL("assets/models/rakko.glb",document.baseURI).href}) {
   if(host.url) loadModelViewer().catch(()=>{});
   showQuizHost(host);
   quizHost=host.name;
@@ -2656,7 +2656,7 @@ function startFastRound(course,mode) {
   el("lobby").hidden=true;
   el("blitzPlay").hidden=false;
   const portrait=el("blitzKani");
-  portrait.setAttribute("src",new URL("kani.glb",document.baseURI).href);
+  portrait.setAttribute("src",new URL("assets/models/kani.glb",document.baseURI).href);
   loadModelViewer().catch(()=>{});
   renderAccuracy();
   nextFastQuestion();
@@ -2688,13 +2688,13 @@ el("blitzPlay").addEventListener("keydown",event=>{
 
 renderDesks();
 </script>
-<script src="study-lectures.js?v=1"></script>
-<script src="plant-practice.js?v=1"></script>
-<script src="study-mode.js?v=1"></script>
-<script src="plant-visual-data.js?v=1"></script>
-<script src="plant-visual-ui.js?v=2"></script>
-<script src="cg-final-questions.js?v=1"></script>
-<script src="cg-board-data.js?v=1"></script>
-<script src="cg-studio.js?v=2"></script>
-<script src="cg-board-ui.js?v=1"></script>
+<script src="js/data/study-lectures.js?v=3"></script>
+<script src="js/data/plant-practice.js?v=3"></script>
+<script src="js/ui/study-mode.js?v=3"></script>
+<script src="js/data/plant-visual-data.js?v=3"></script>
+<script src="js/ui/plant-visual-ui.js?v=3"></script>
+<script src="js/data/cg-final-questions.js?v=3"></script>
+<script src="js/data/cg-board-data.js?v=3"></script>
+<script src="js/ui/cg-studio.js?v=3"></script>
+<script src="js/ui/cg-board-ui.js?v=3"></script>
 </html>
