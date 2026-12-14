@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공부방</title>
+<style>
+@font-face{font-family:ChosunGu;src:local("조선굴림체"),local("ChosunGu"),url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGu.woff") format("woff");font-display:swap}
+:root{color-scheme:light;--ink:#352e49;--muted:#63576c;--line:#70597935;--pink:#9e4263}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.55 ChosunGu,"Apple SD Gothic Neo",sans-serif;background:linear-gradient(145deg,#eee5ff,#fbedf3 56%,#ffe9de)}
+main{max-width:1050px;margin:auto;padding:32px 25px 48px}
+ .room-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+h2,h3,p{margin:0 0 12px}
+h2{font-size:23px;letter-spacing:-.035em}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:transparent;padding:8px 12px;cursor:pointer}
+button:hover{color:var(--pink);background:#f7e3edaa}
+button:disabled{opacity:.55;cursor:wait}
+button.primary{background:#693e5e;color:#fff8fc;border-radius:5px;padding-inline:19px}
+button.primary:hover{background:#812e57}
+input,textarea{padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#fffafcd9;width:100%;min-width:0}
+input[type=file]{padding:6px 8px}
+input::file-selector-button{font:inherit;color:var(--ink);background:#eee3f6;border:0;padding:4px 10px;margin-right:10px;cursor:pointer}
+textarea{resize:vertical}
+label{display:block;margin:0 0 12px}label input,label textarea{display:block;margin-top:4px}
+small,.muted{color:var(--muted)}
+.panel{padding:23px;background:#fffafbc4;backdrop-filter:blur(19px);border:1px solid #fffdfdba;border-radius:13px;box-shadow:0 8px 30px #3b225613}
+.room-panel{overflow:hidden;padding:0}
+#lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;align-items:start}
+#lobby .room-panel{grid-column:2;grid-row:1}
+.room-head{padding:14px 20px}
+.room-head h2{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>*{min-width:0}
+.tabs{border-bottom:1px solid var(--line)}
+.tabs button{padding-inline:6px}
+.tabs button[aria-pressed=true]{color:var(--pink);box-shadow:inset 0 -2px var(--pink)}
+.shortcuts{border-top:1px solid var(--line);margin-top:18px;padding-top:7px}
+.shortcuts button{font-size:15px;padding-left:0}
+#roomArt{display:block;width:100%;height:auto;image-rendering:pixelated;background:#332b47}
+.deskgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:0 16px;padding:0 20px}
+.deskgrid:empty{display:none}
+.desk-entry{display:flex;align-items:center;min-width:0;border-bottom:1px solid var(--line)}
+.desk-entry:last-child{border-bottom:0}
+.desk{display:grid;grid-template-columns:51px minmax(0,1fr);column-gap:8px;text-align:left;align-items:center;flex:1;min-width:0;padding:12px 0;overflow-wrap:anywhere}
+.desk strong{font-size:15px;line-height:1.35}
+.desk small{grid-column:2;font-size:13px}
+.sprite{width:51px;height:33px;grid-row:1/3;image-rendering:pixelated}
+.done strong{color:#79602b}
+.delete-desk{padding:5px;font-size:13px;white-space:nowrap;color:var(--muted)}
+#saveStatus:not(:empty){margin-inline:20px}
+.status{margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}.status:empty{display:none}
+#play{max-width:770px;margin:34px auto;padding:clamp(18px,5vw,38px)}
+.prompt{font-size:clamp(20px,4vw,29px);white-space:pre-wrap;overflow-wrap:anywhere}
+.correct{color:#276448}.wrong{color:#9b304f}.pending{color:#726882}
+.answer{margin-top:15px}
+.progress{width:100%;height:9px;accent-color:#a75477;margin-bottom:18px}
+.tag{color:var(--pink);font-size:14px;margin-bottom:8px}.tag+.tag{color:var(--muted)}
+.feedback{white-space:pre-wrap;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #9a4b79;outline-offset:3px}
+@media(max-width:720px){main{padding:19px 14px 36px}#lobby{grid-template-columns:1fr}#lobby .room-panel{grid-column:1;grid-row:auto}.panel{padding:17px}.room-panel{padding:0}}
+
+.room-scene{position:relative}
+.room-scene .npc{position:absolute;bottom:5%;width:13%;aspect-ratio:1;padding:0;border-radius:0;background:none;transform:translateX(-50%);filter:drop-shadow(0 3px 1px #23172966)}
+.npc canvas{display:block;width:100%;height:100%;image-rendering:pixelated;transition:transform 160ms ease}
+.npc:hover canvas,.npc[aria-pressed=true] canvas{transform:translateY(-8%)}
+.npc[data-npc=cat]{left:27%}.npc[data-npc=owl]{left:51%;bottom:1%}.npc[data-npc=fox]{left:75%}
+#npcLine{position:absolute;bottom:31%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;padding:5px 12px;border:1px solid #fff8;border-radius:4px;background:#fff5f0e8;font-size:clamp(13px,2.6vw,16px);pointer-events:none}
+#home{float:right;position:relative;z-index:1;margin:-10px -8px 6px 12px;padding:0;border-radius:9px;background:transparent}
+#home:hover{background:#f3dce988;transform:translateY(-2px)}
+#homeArt{display:block;width:60px;height:60px}
+@media(prefers-reduced-motion:reduce){.npc canvas{transition:none}}
+
+.photo-button{padding:5px 8px;border:1px solid var(--line);border-radius:5px}
+.photo-button svg{display:block;width:24px;height:24px}
+#photoDialog{width:min(900px,94vw);max-height:90vh;margin:auto;padding:0;border:1px solid #fff;border-radius:12px;background:#fff8fc;color:var(--ink);font:inherit;box-shadow:0 18px 60px #28182e50}
+#photoDialog::backdrop{background:#2d213b80;backdrop-filter:blur(4px)}
+.photo-toolbar{position:sticky;top:0;background:#fff8fc;display:flex;align-items:center;justify-content:space-between;padding:8px 15px;border-bottom:1px solid var(--line);z-index:1}
+#photoBody{padding:14px}
+#pagePicture{display:block;width:100%;height:auto;background:white}
+#modelFilesLabel{display:inline-block;cursor:pointer;font-size:14px;margin:0}
+#modelFilesLabel:hover{color:var(--pink)}
+#modelFilesLabel:focus-within{outline:2px solid var(--pink)}
+#modelFiles{position:absolute;width:1px;height:1px;opacity:0;padding:0}
+#models{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 8px;padding:0 4% 12px;margin-top:-11%;
+background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),linear-gradient(transparent 0 9%,#30283c 9%)}
+#models:empty{display:none}
+#models model-viewer{display:block;width:100%;aspect-ratio:1.28;background:transparent}
+.room-scene:has(.model-npc) .npc{display:none}
+.model-pages{justify-content:center;background:#30283c;color:#fff4eb;padding:0 0 8px}
+.model-pages button{color:inherit;padding:2px 8px}
+.model-pages button:hover{background:#674967}
+.model-pages button:disabled{cursor:default}
+.room-head .row{justify-content:flex-end}
+
+.ocr-choice{display:flex;gap:8px;align-items:center;font-size:15px}
+.ocr-choice input{width:auto;margin:0;accent-color:#9e4263}
+#reviewPages section+section{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.review-photo{padding:2px 5px;margin-bottom:6px;color:var(--pink)}
+.photo-button{width:43px;height:43px;padding:0;border:0}
+.photo-button canvas{display:block;width:43px;height:43px}
+
+#npcDialog{width:min(450px,92vw);padding:16px 20px;border:1px solid #fff;border-radius:12px;background:#fff8fc;color:var(--ink);font:inherit}
+#npcDialog::backdrop{background:#2d213b66;backdrop-filter:blur(3px)}
+#npcPicker{font:inherit;color:inherit;width:100%;padding:8px;border:1px solid var(--line);border-radius:4px;background:#fffafa}
+#npcQuestion{display:flex;align-items:flex-start;gap:22px;margin:14px 0}
+#npcPortrait{width:clamp(56px,15vw,116px);flex:none;align-self:center}
+#npcPortrait canvas,#npcPortrait model-viewer{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+.speech{position:relative;min-width:0;flex:1;padding:10px 14px 4px;background:#fffafd;border:1px solid var(--line);border-radius:9px}
+.speech::before{content:"";position:absolute;top:50%;left:-7px;width:12px;height:12px;transform:rotate(45deg);background:inherit;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.speech .prompt{position:relative}
+#speaker{font-size:14px;color:var(--pink);margin:0 0 3px}
+.model-npc{min-width:0;text-align:center}
+.model-npc button{max-width:100%;font-size:clamp(11px,2vw,14px);padding:2px 4px;color:#fff7ee;overflow-wrap:anywhere}
+.model-npc button:hover{background:#62455c;color:white}
+
+.study-tools{padding:10px 20px;border-bottom:1px solid var(--line)}
+.study-tools select,#importGroup,#moveGroup{max-width:100%;font:inherit;color:inherit;background:#fffafa;border:1px solid var(--line);border-radius:4px;padding:5px 7px}
+.study-tools button{font-size:14px;padding:5px}
+.desk-actions{display:flex;flex-direction:column;align-items:flex-end}
+#groupDialog{width:min(450px,92vw);padding:16px 20px;border:1px solid #fff;border-radius:12px;background:#fff8fc;color:var(--ink);font:inherit}
+#groupDialog::backdrop{background:#2d213b66;backdrop-filter:blur(3px)}
+.question-fields{min-width:0;margin:8px 0 12px;padding:0;border:0}
+.question-fields select{font:inherit;color:inherit;background:#fffafa;border:1px solid var(--line);border-radius:4px;padding:5px}
+</style>
+<main>
+
+<section id="lobby">
+<div class="panel">
+<h2>공부할 자료 가져오기</h2>
+<div class="row tabs" aria-label="자료 입력 방식">
+<button id="pdfTab" aria-pressed="true">PDF 올리기</button>
+<button id="pasteTab" aria-pressed="false">직접 추가</button>
+</div>
+<label style="margin-top:12px">가져올 그룹 <select id="importGroup"></select></label>
+<form id="pdfForm" style="margin-top:16px">
+<label>PDF 파일<input id="pdf" type="file" accept=".pdf,application/pdf" required></label>
+<label>페이지 범위 <small>비워 두면 전체 페이지</small><input id="range" placeholder="예: 1-5, 8, 10-12"></label>
+<label class="ocr-choice"><input id="readImages" type="checkbox" checked> 이미지 속 글자도 읽기</label>
+<button class="primary" id="importPdf">PDF 읽기</button>
+</form>
+<section id="pdfReview" hidden style="margin-top:16px">
+<h3>PDF에서 읽은 글 확인</h3>
+<p class="muted">읽어 온 글을 그대로 쓰거나 고쳐 줘. 직접 문제를 쓰려면 해당 쪽의 ‘문제 직접 쓰기’를 눌러 줘.</p>
+<div id="reviewPages"></div>
+<label class="ocr-choice"><input id="replacePages" type="checkbox"> 같은 그룹의 기존 페이지 문제 교체</label>
+<button class="primary" id="confirmPdf">확인한 글로 문제 만들기</button>
+</section>
+<form id="pasteForm" hidden style="margin-top:16px">
+<label>단원 이름<input id="unit" placeholder="예: 서식지 단편화" maxlength="80"></label>
+<div id="manualFields"></div>
+<button class="primary">문제 추가</button>
+</form>
+<div class="row shortcuts"><button id="demo">예제 플레이</button><button id="exam">환경생물학 기말 예상문제</button></div>
+<p id="importStatus" class="status" role="status"></p>
+</div>
+<div class="panel room-panel">
+<div class="room-head"><h2>공부방</h2><div class="row"><label id="modelFilesLabel">캐릭터 추가<input id="modelFiles" type="file" accept=".glb,model/gltf-binary" multiple></label><button id="undoDelete" hidden>삭제 취소</button></div></div>
+<div class="room-scene">
+<canvas id="roomArt" width="320" height="156" aria-hidden="true"></canvas>
+<button class="npc" data-npc="cat" aria-label="고양이 사서에게 말 걸기" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas></button>
+<button class="npc" data-npc="owl" aria-label="부엉이 사서에게 말 걸기" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas></button>
+<button class="npc" data-npc="fox" aria-label="여우 사서에게 말 걸기" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas></button>
+
+<div id="models"></div>
+<div class="row model-pages" id="modelPages" hidden>
+<button id="modelPrev" aria-label="이전 캐릭터 페이지">‹</button>
+<span id="modelPageNumber"></span>
+<button id="modelNext" aria-label="다음 캐릭터 페이지">›</button>
+</div>
+</div>
+<div class="row study-tools">
+<select id="groupFilter" aria-label="공부방 그룹"></select>
+<button id="newGroup">그룹 만들기</button>
+<button id="deleteGroup" class="delete-desk" hidden>그룹 삭제</button>
+<button id="deleteAll" class="delete-desk" hidden>전체 삭제</button>
+</div>
+<div id="desks" class="deskgrid"></div>
+<p id="saveStatus" class="status muted" role="status"></p>
+</div>
+</section>
+<section id="play" class="panel" hidden>
+<button id="home" type="button" title="공부방으로" aria-label="공부방으로" hidden><canvas id="homeArt" width="120" height="120" aria-hidden="true"></canvas></button>
+<div class="row"><span id="kind" class="tag"></span><span id="source" class="tag"></span></div>
+<p id="position" class="muted"></p><progress id="progress" class="progress"></progress>
+<div id="npcQuestion">
+<div id="npcPortrait" aria-hidden="true"></div>
+<div class="speech"><p id="speaker"></p><h2 id="question" class="prompt" tabindex="-1"></h2></div>
+</div>
+<p id="typing" class="prompt" aria-hidden="true" hidden></p>
+<form id="answerForm" class="answer">
+<label>답안<input id="answer" autocomplete="off" spellcheck="false"></label>
+<div class="row"><button id="submit" class="primary">제출</button><button id="hint" type="button">힌트</button><button id="photo" type="button" class="photo-button" title="PDF 사진 보기" aria-label="PDF 사진 보기" hidden>
+<canvas id="photoArt" width="100" height="100" aria-hidden="true"></canvas></button><button id="skip" type="button">정답 보기</button></div>
+</form>
+<p id="feedback" class="feedback status" aria-live="polite"></p>
+<div class="row"><button id="again" hidden>다시 연습</button><button id="knew" hidden>맞혔어요</button><button id="next" class="primary" hidden>다음 문제</button></div>
+</section>
+<dialog id="groupDialog">
+<form id="groupForm"><h2 id="groupDialogTitle"></h2>
+<label id="newGroupField">그룹 이름<input id="groupName" maxlength="50" placeholder="예: 환경생물학 3강"></label>
+<label id="moveGroupField">이동할 그룹 <select id="moveGroup"></select></label>
+<div class="row"><button class="primary" id="saveGroup">저장</button><button type="button" id="closeGroup">닫기</button></div>
+</form>
+</dialog>
+<dialog id="npcDialog">
+<form id="npcForm"><h2 id="npcName"></h2>
+<label>문제 묶음<select id="npcPicker"></select></label>
+<div class="row"><button class="primary">문제 받기</button><button type="button" id="npcClose">닫기</button></div>
+</form>
+</dialog>
+<dialog id="photoDialog">
+<div class="photo-toolbar"><strong id="photoTitle">PDF 원본</strong><form method="dialog"><button autofocus>닫기</button></form></div>
+<div id="photoBody"><p id="photoStatus" class="status" role="status"></p><label id="photoPicker" hidden>원본 PDF 선택<input id="photoFile" type="file" accept=".pdf,application/pdf"></label><canvas id="pagePicture" hidden></canvas></div>
+</dialog>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const storageKey = "typing-library-v1";
+let decks = [], active, queue, mastered, card, hinted, outcome, pendingPdf, deletedDesk, deletedAll, deletedGroup, movingDeck;
+let studyGroups=[], groupFilter="all";
+try { decks = JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch {}
+try { studyGroups=JSON.parse(localStorage.getItem(storageKey+"-groups")||"[]"); } catch {}
+const names = {copy:"보고 치기", term:"용어 퀴즈", blank:"빈칸 채우기", self:"서술형", exact:"단답 퀴즈"};
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(decks));
+    localStorage.setItem(storageKey+"-groups",JSON.stringify(studyGroups));
+  }
+  catch { el("saveStatus").textContent = "이 브라우저에서 저장할 수 없어. 현재 창에서는 계속 풀 수 있어."; }
+}
+function makeCard(kind, question, answer, page) { return {kind,question,answer,page}; }
+function addDeck(title, cards, source) {
+  const deck = {title, cards, source, mastered:[],group:el("importGroup").value};
+  decks.unshift(deck);
+  save();
+  renderDesks();
+  return deck;
+}
+function drawDesk(canvas, lit) {
+  const ctx = canvas.getContext("2d");
+  const block = (x,y,w,h,color) => {ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  if(lit) block(18,1,13,13,"#ffe39a");
+  block(3,12,28,4,"#634d6a");block(5,16,24,2,"#aa7188");
+  block(6,18,3,4,"#634d6a");block(25,18,3,4,"#634d6a");
+  block(22,5,2,7,"#634d6a");block(19,3,8,4,lit?"#e9a349":"#8d7fb2");
+  block(8,9,8,3,"#fff5ee");block(11,9,1,3,"#db9bb6");
+}
+function drawRoom() {
+  const ctx=el("roomArt").getContext("2d");
+  const block=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  block("#473751",0,0,320,156);
+  block("#513e57",0,4,320,106);
+  block("#30283c",0,110,320,46);
+  for(let y=116;y<156;y+=10) {
+    block("#413245",0,y,320,1);
+    for(let x=y%20===6?18:0;x<320;x+=33) block("#413245",x,y,1,10);
+  }
+  block("#291e34",113,11,94,91);
+  block("#9b6a76",116,14,88,85);
+  block("#25243f",120,18,80,77);
+  const sky=["#37355d","#413a67","#514270","#624974","#7a537b","#8e5c83"];
+  sky.forEach((color,i)=>block(color,120,19+i*12,80,12));
+  for(const [x,y] of [[128,29],[141,43],[153,29],[162,52],[191,63],[185,23],[133,64]]) block("#ecd0cc",x,y,1,1);
+  block("#ffe1bc",171,28,11,11);block("#ffe1bc",174,25,5,17);block("#ffe1bc",168,31,17,5);
+  block("#423653",120,86,80,9);
+  for(let x=122;x<200;x+=8){const h=5+(x*13)%11;block("#423653",x,88-h,7,h);}
+  block("#a36f7c",158,17,3,79);block("#a36f7c",120,55,80,3);
+  for(const left of [7,226]){
+    block("#2e2539",left,19,87,95);block("#6a4855",left+3,22,81,89);
+    for(let y=38;y<=104;y+=22) {
+      block("#3c2b40",left+7,y-15,73,19);
+      for(let i=0;i<12;i++){
+        const color=["#b07180","#86718e","#d69986","#66698e","#a77869"][(i+y+left)%5];
+        const h=8+(i*7+y)%8;
+        block(color,left+8+i*6,y+3-h,4,h);
+        block("#ddb5a4",left+8+i*6,y+5-h,4,1);
+      }
+      block("#a57372",left+5,y+3,78,3);
+    }
+  }
+  block("#65485f",96,130,131,16);block("#78536e",102,127,119,21);
+  block("#542f43",104,119,112,10);
+  block("#ae7376",100,112,120,9);block("#d9978d",103,112,114,2);
+  block("#73505b",107,121,5,18);block("#73505b",208,121,5,18);
+  block("#b38372",183,108,15,3);block("#f0b381",190,94,2,14);
+  block("#facb9d",184,90,14,7);block("#ffdcb2",187,87,8,3);
+  block("#f6d3b1",128,107,20,5);block("#bc88a6",136,106,2,6);
+}
+drawRoom();
+function drawNpc(canvas, animal) {
+  const ctx=canvas.getContext("2d");
+  const palette={cat:["#c8afe1","#ede1fc","#b48cc9"],owl:["#94b0a5","#ebedd0","#698a80"],fox:["#e49b78","#fff1d9","#ba6868"]}[animal];
+  const [fur,face,shade]=palette;
+  const block=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+  const shape=(color,points)=>{
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();ctx.fill();
+  };
+  block("#32243b80",7,29,19,2);
+  if(animal!=="owl") {
+    shape(shade,[[22,25],[25,19],[30,17],[31,20],[30,25],[26,29],[21,28]]);
+    if(animal==="fox") block(face,28,17,3,4);
+    shape(fur,[[5,11],[6,3],[9,4],[13,8],[19,8],[23,4],[26,3],[27,12],[29,15],[29,21],[25,25],[8,25],[3,21],[3,15]]);
+    block(shade,7,6,3,6);block(shade,23,6,3,6);
+  } else {
+    shape(fur,[[6,10],[10,6],[22,6],[27,10],[29,17],[27,24],[22,27],[10,27],[5,23],[3,17]]);
+    block(shade,4,17,4,6);block(shade,25,17,4,6);
+  }
+  block(shade,9,22,14,6);block(fur,10,23,12,5);
+  block(shade,9,27,5,2);block(shade,19,27,5,2);
+  if(animal==="owl") {
+    block(face,8,12,7,8);block(face,17,12,7,8);block("#eca772",15,17,2,2);
+  } else {
+    block(face,7,15,19,7);block(face,11,22,11,2);
+    block("#a47788",15,19,2,1);
+  }
+  block("#42344e",11,15,2,3);block("#42344e",20,15,2,3);
+  block("#f9c5be",7,19,3,1);block("#f9c5be",23,19,3,1);
+  if(animal==="cat") {
+    block("#6f507d",9,14,6,1);block("#6f507d",18,14,6,1);block("#6f507d",14,15,4,1);
+  }
+}
+const animalNames={cat:"고양이 사서",owl:"부엉이 사서",fox:"여우 사서"};
+let selectedHost;
+for(const npc of document.querySelectorAll(".npc")) {
+  const animal=npc.dataset.npc;
+  drawNpc(npc.querySelector("canvas"),animal);
+  npc.removeAttribute("aria-pressed");
+  npc.onclick=()=>chooseHost({animal,name:animalNames[animal]});
+}
+function visibleStudyDecks() {
+  const corrected=decks.some(deck=>deck.source==="기말환생ppt1");
+  return decks.filter(deck=>(groupFilter==="all" || (deck.group||"")===groupFilter) &&
+    !(corrected && deck.source==="PDF" && /^기말환생ppt1 · \d+쪽$/.test(deck.title.normalize("NFC"))));
+}
+let hostDecks=[];
+function chooseHost(host) {
+  selectedHost=host;
+  hostDecks=visibleStudyDecks();
+  el("npcName").textContent=host.name;
+  const picker=el("npcPicker");
+  picker.replaceChildren();
+  const options=hostDecks.length?hostDecks:[{title:"예제 문제"}];
+  options.forEach((deck,index)=>{
+    const option=document.createElement("option");
+    option.value=index;option.textContent=deck.title;picker.append(option);
+  });
+  el("npcDialog").showModal();
+}
+el("npcClose").onclick=()=>el("npcDialog").close();
+el("npcForm").onsubmit=event=>{
+  event.preventDefault();
+  el("npcDialog").close();
+  const deck=hostDecks[Number(el("npcPicker").value)]||getDemoDeck();
+  start(deck,selectedHost);
+};
+function showQuizHost(host) {
+  const holder=el("npcPortrait");
+  holder.replaceChildren();
+  el("speaker").textContent=host.name;
+  if(host.url) {
+    const model=document.createElement("model-viewer");
+    model.setAttribute("src",host.url);
+    holder.append(model);
+    return;
+  }
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=32;
+  drawNpc(canvas,host.animal);
+  holder.append(canvas);
+}
+function drawHome() {
+  const ctx=el("homeArt").getContext("2d");
+  function face(color,points) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    points.forEach(([x,y],index)=>index?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle="#6b496828";
+  ctx.beginPath();
+  ctx.ellipse(62,101,47,11,0,0,2*Math.PI);
+  ctx.fill();
+  face("#f8dfc5",[[22,55],[69,58],[69,101],[22,91]]);
+  face("#dcb4a4",[[69,58],[98,42],[98,83],[69,101]]);
+  face("#b4678c",[[16,56],[43,25],[74,60]]);
+  face("#d994af",[[43,25],[72,10],[105,45],[74,60]]);
+  face("#f0b8ca",[[43,25],[72,10],[77,15],[47,30]]);
+  face("#935674",[[16,56],[74,60],[105,45],[105,51],[74,66],[16,62]]);
+  face("#97677a",[[42,71],[54,73],[54,98],[42,95]]);
+  face("#ffe9ab",[[77,69],[89,62],[89,75],[77,81]]);
+  face("#b88a93",[[82,66],[84,65],[84,78],[82,79]]);
+  face("#e4bb8d",[[48,84],[51,85],[51,88],[48,87]]);
+}
+drawHome();
+function drawPhoto() {
+  const ctx=el("photoArt").getContext("2d");
+  function face(color,points) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle="#6b49682e";ctx.beginPath();ctx.ellipse(52,86,37,7,0,0,2*Math.PI);ctx.fill();
+  face("#9f6486",[[13,40],[69,54],[89,42],[89,70],[70,85],[13,71]]);
+  face("#c68aa9",[[69,54],[89,42],[89,70],[70,85]]);
+  face("#fff2df",[[13,33],[33,18],[89,33],[69,50],[69,79],[13,64]]);
+  face("#d6afc3",[[69,50],[89,33],[89,62],[69,79]]);
+  face("#efc5dc",[[13,33],[33,18],[89,33],[69,50]]);
+  face("#b5c8dd",[[20,39],[62,51],[62,69],[20,58]]);
+  face("#8eaa9b",[[20,54],[31,47],[40,57],[48,53],[62,66],[62,69],[20,58]]);
+  ctx.fillStyle="#ffe7a9";ctx.beginPath();ctx.ellipse(52,54,3,3,0,0,2*Math.PI);ctx.fill();
+}
+drawPhoto();
+
+
+function fillGroupSelect(select, includeAll, value) {
+  select.replaceChildren();
+  const options=includeAll?[["all","전체 그룹"]]:[];
+  options.push(["","미분류"],...studyGroups.map(group=>[group.id,group.name]));
+  for(const [id,name] of options) {
+    const option=document.createElement("option");
+    option.value=id;option.textContent=name;select.append(option);
+  }
+  select.value=options.some(([id])=>id===value)?value:(includeAll?"all":"");
+}
+function renderDesks() {
+  const importGroup=el("importGroup");
+  fillGroupSelect(importGroup,false,importGroup.value);
+  fillGroupSelect(el("groupFilter"),true,groupFilter);
+  el("deleteAll").hidden=!decks.length;
+  el("deleteGroup").hidden=!studyGroups.some(group=>group.id===groupFilter);
+  const grid = el("desks");
+  grid.replaceChildren();
+  const visibleDecks=visibleStudyDecks();
+  for(const deck of visibleDecks) {
+    const button = document.createElement("button");
+    const canvas = document.createElement("canvas");
+    canvas.width=34; canvas.height=22; canvas.className="sprite";canvas.setAttribute("aria-hidden","true");
+    const count=deck.mastered.length, done=count===deck.cards.length;
+    drawDesk(canvas,done);
+    button.className=done?"desk done":"desk";
+    const title=document.createElement("strong"), detail=document.createElement("small");
+    title.textContent=deck.title;
+    const group=studyGroups.find(group=>group.id===deck.group);
+    detail.textContent=`${count} / ${deck.cards.length} 완료 · ${groupFilter==="all" && group?group.name:deck.source}`;
+    button.append(canvas,title,detail);
+    button.onclick=()=>start(deck);
+    const entry=document.createElement("div"), remove=document.createElement("button");
+    entry.className="desk-entry";
+    remove.className="delete-desk";
+    remove.textContent="삭제";
+    remove.setAttribute("aria-label", deck.title+" 삭제");
+    remove.onclick=()=>deleteDesk(deck);
+    const actions=document.createElement("div"), move=document.createElement("button");
+    actions.className="desk-actions";
+    move.className="delete-desk";move.textContent="이동";
+    move.setAttribute("aria-label",deck.title+" 그룹 이동");
+    move.onclick=()=>openGroupDialog(deck);
+    actions.append(move,remove);
+    entry.append(button,actions);
+    grid.append(entry);
+  }
+}
+function deleteDesk(deck) {
+  const index=decks.indexOf(deck);
+  if(index<0) return;
+  deletedGroup=null;deletedAll=null;deletedDesk={deck,index};
+  decks.splice(index,1);
+  save();
+  renderDesks();
+  el("undoDelete").hidden=false;
+  el("undoDelete").focus();
+}
+el("deleteAll").onclick=()=>{
+  if(!decks.length || !window.confirm(`모든 그룹의 문제 묶음 ${decks.length}개와 진도를 삭제할까?`)) return;
+  deletedGroup=null;deletedDesk=null;deletedAll=decks;decks=[];
+  save();renderDesks();
+  el("undoDelete").hidden=false;el("undoDelete").focus();
+};
+el("deleteGroup").onclick=()=>{
+  const index=studyGroups.findIndex(group=>group.id===groupFilter);
+  if(index<0) return;
+  const group=studyGroups[index];
+  const members=decks.filter(deck=>deck.group===group.id);
+  if(!window.confirm(`‘${group.name}’ 그룹을 삭제할까? 문제와 진도는 미분류로 이동해.`)) return;
+  deletedDesk=null;deletedAll=null;deletedGroup={group,index,members};
+  studyGroups.splice(index,1);
+  for(const deck of members) deck.group="";
+  groupFilter="";
+  renderDesks();save();
+  el("undoDelete").hidden=false;el("undoDelete").focus();
+};
+el("undoDelete").onclick=()=>{
+  if(deletedGroup) {
+    const {group,index,members}=deletedGroup;
+    const restored=studyGroups.find(item=>item.id===group.id || item.name===group.name);
+    if(!restored) studyGroups.splice(index,0,group);
+    groupFilter=(restored||group).id;
+    for(const deck of members) if(decks.includes(deck)&&!deck.group) deck.group=groupFilter;
+    fillGroupSelect(el("importGroup"),false,groupFilter);
+    deletedGroup=null;save();renderDesks();
+    el("undoDelete").hidden=true;el("groupFilter").focus();
+    return;
+  }
+  if(!deletedDesk&&!deletedAll) return;
+  const entries=deletedAll?deletedAll.map((deck,index)=>({deck,index})):[deletedDesk];
+  for(const {deck,index} of entries) {
+    const restored=decks.find(item=>item===deck||
+      ((item.group||"")===(deck.group||"") && sameDeck(item,deck)));
+    if(restored) restored.mastered=[...new Set([...restored.mastered,...deck.mastered])];
+    else decks.splice(index,0,deck);
+  }
+  deletedDesk=null;deletedAll=null;
+  save();renderDesks();
+  el("undoDelete").hidden=true;
+  (el("desks").querySelector(".desk")||el("groupFilter")).focus();
+};
+el("groupFilter").onchange=()=>{
+  groupFilter=el("groupFilter").value;
+  if(groupFilter!=="all") el("importGroup").value=groupFilter;
+  renderDesks();
+};
+function openGroupDialog(deck=null) {
+  movingDeck=deck;
+  el("groupDialogTitle").textContent=deck?"그룹 이동":"그룹 만들기";
+  el("newGroupField").hidden=!!deck;
+  el("moveGroupField").hidden=!deck;
+  el("groupName").required=!deck;
+  el("groupName").value="";
+  el("groupName").setCustomValidity("");
+  fillGroupSelect(el("moveGroup"),false,deck?.group||"");
+  el("groupDialog").showModal();
+  (deck?el("moveGroup"):el("groupName")).focus();
+}
+el("newGroup").onclick=()=>openGroupDialog();
+el("closeGroup").onclick=()=>el("groupDialog").close();
+el("groupName").oninput=()=>el("groupName").setCustomValidity("");
+el("groupForm").onsubmit=event=>{
+  event.preventDefault();
+  if(movingDeck) {
+    movingDeck.group=el("moveGroup").value;
+  } else {
+    const input=el("groupName"), name=input.value.trim().normalize("NFC");
+    if(!name) {input.setCustomValidity("그룹 이름을 입력해 줘.");input.reportValidity();return;}
+    const existing=studyGroups.find(group=>group.name.toLowerCase()===name.toLowerCase());
+    if(existing) {
+      input.setCustomValidity("이미 같은 이름의 그룹이 있어.");input.reportValidity();return;
+    }
+    const group={id:"group-"+Date.now().toString(36),name};
+    studyGroups.push(group);
+    groupFilter=group.id;
+    fillGroupSelect(el("importGroup"),false,group.id);
+  }
+  el("groupDialog").close();
+  save();renderDesks();
+};
+function sameDeck(first,second) {
+  return first.title.normalize("NFC")===second.title.normalize("NFC") && first.source===second.source &&
+    JSON.stringify(first.cards)===JSON.stringify(second.cards);
+}
+function showTab(tab) {
+  el("pdfForm").hidden=tab!=="pdf";el("pasteForm").hidden=tab!=="paste";
+  el("pdfReview").hidden=tab!=="pdf"||!pendingPdf;
+  el("pdfTab").setAttribute("aria-pressed",tab==="pdf");
+  el("pasteTab").setAttribute("aria-pressed",tab==="paste");
+  el("importStatus").textContent="";
+}
+el("pdfTab").onclick=()=>showTab("pdf");
+el("pasteTab").onclick=()=>showTab("paste");
+el("home").onclick=()=>{
+  el("play").hidden=true;el("home").hidden=true;el("lobby").hidden=false;renderDesks();
+};
+function parsePages(value, count) {
+  if(!value.trim()) return Array.from({length:count},(_,i)=>i+1);
+  const found=new Set();
+  for(const part of value.split(",")) {
+    const match=part.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+    if(!match) throw new Error("페이지 범위를 1-5, 8 같은 형식으로 적어 줘.");
+    const start=Number(match[1]), end=Number(match[2]||match[1]);
+    if(start<1||end<start||end>count) throw new Error(`PDF의 페이지 범위는 1–${count}쪽이야.`);
+    for(let page=start;page<=end;page++) found.add(page);
+  }
+  return [...found].sort((a,b)=>a-b);
+}
+function pdfText(items) {
+  let prev, result="";
+  for(const item of items) {
+    if(typeof item.str!=="string") continue;
+    if(prev && !prev.hasEOL) {
+      const dy=Math.abs(item.transform[5]-prev.transform[5]);
+      const gap=item.transform[4]-prev.transform[4]-prev.width;
+      if(dy>Math.max(2,prev.height*.5)) result+="\n";
+      else if(gap>Math.max(1,prev.height*.15) && !/\s$/.test(result)) result+=" ";
+    }
+    result+=item.str+(item.hasEOL?"\n":"");
+    prev=item;
+  }
+  return result;
+}
+function generate(text, page) {
+  const cards=[], body=[];
+  const isCourseNotice=/\bplease\s+post\s+it\s+on\s+the\s+eclass\s+inquiry\s+board\s+or\s+send\s+email\b/i;
+  if(isCourseNotice.test(text.replace(/[■□●▪◦•]/gu," ").replace(/\s+/gu," ")) &&
+    /^(?:[\s■□●▪◦•]+)?Q\s*&\s*A\b/i.test(text)) return cards;
+  const segments=text.replace(/([■□●▪◦•])/gu,"\n$1").split(/\r?\n/u);
+  for(const segment of segments) {
+    const line=segment.replace(/^[\s■□●▪◦•·]+/u,"").replace(/\s+/gu," ").trim();
+    if(!/\p{L}/u.test(line) || line.length<8) continue;
+    const definition=line.match(/^([^:：]{2,45})\s*[:：]\s*(.{8,220})$/u);
+    if(!definition) {body.push(line);continue;}
+    const [,term,meaning]=definition;
+    cards.push(makeCard("copy",`「${term.trim()}」의 설명을 따라 쳐 봐.`,meaning,page));
+    cards.push(makeCard("term",`다음 설명에 해당하는 용어는?\n${meaning}`,term.trim(),page));
+  }
+  for(const line of body) {
+    for(const sentence of line.split(/(?<=[.!?。])\s+/u)) {
+      if(sentence.length<12) continue;
+      const terms=[...sentence.matchAll(/\b[A-Za-z][A-Za-z-]{4,}\b|[가-힣]{3,}/gu)];
+      const target=terms.find(match=>match.index>2 && sentence.indexOf(match[0])===sentence.lastIndexOf(match[0]));
+      if(target) cards.push(makeCard("blank",sentence.slice(0,target.index)+" _____ "+sentence.slice(target.index+target[0].length),target[0],page));
+      cards.push(makeCard("copy","PDF 문장을 그대로 따라 쳐 봐.",sentence,page));
+    }
+  }
+  return cards;
+}
+const shadingReview={
+  11:[
+    "Direct Illumination의 다른 이름은? | Local illumination / 국소 조명",
+    "슬라이드에서 Direct Illumination에 포함되는 두 가지는? | 광원에서의 빛 방출(Emission at light sources)과 표면에서의 빛 산란(Scattering at surfaces). | 서술",
+    "슬라이드에서 Global illumination의 예로 든 세 현상은? | 그림자(Shadows), 굴절(Refractions), 물체 간 반사(Inter-object reflections). | 서술"
+  ],
+  12:[
+    "채워진 각 픽셀에 어떤 색을 줄지 묻는 슬라이드의 제목은? | Polygon Shading / 다각형 셰이딩",
+    "눈 위치에서 뷰 평면을 지나는 광선에 대해 조명을 한 번 계산하면 무엇을 얻는가? | radiance sample / 복사휘도 샘플",
+    "12쪽에서 샘플과 관련해 제시한 두 질문은? | 샘플을 어디에 배치할지, 이미지를 재구성하려면 샘플을 어떻게 필터링할지. | 서술"
+  ]
+};
+let pdfModule;
+async function getPdfModule() {
+  if(pdfModule) return pdfModule;
+  const base="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+  try {
+    const module=await import(base+"pdf.min.mjs");
+    module.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.mjs";
+    pdfModule=module;
+    return module;
+  } catch { throw new Error("PDF 읽기 모듈을 불러오지 못했어. 인터넷 연결을 확인하거나 PDF 텍스트를 문제 형식으로 붙여넣어 줘."); }
+}
+let ocrModule;
+async function createOcrWorker() {
+  if(!ocrModule) ocrModule=import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")
+    .catch(error=>{ocrModule=null;throw error;});
+  const module=await ocrModule;
+  const createWorker=module.createWorker||module.default?.createWorker;
+  return createWorker(["kor","eng"],1);
+}
+async function rasterPage(page,maxEdge) {
+  const base=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:maxEdge/Math.max(base.width,base.height)});
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+  return canvas;
+}
+function mergeOcrText(nativeText, data) {
+  const normalizeLine=line=>line.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const original=normalizeLine(nativeText), known=new Set();
+  const lines=data.lines?.length?data.lines:(data.text||"").split(/\r?\n/).map(text=>({text,confidence:data.confidence}));
+  const additions=[];
+  for(const line of lines) {
+    const value=line.text?.trim()||"", key=normalizeLine(value);
+    if(!(line.confidence>=65) || key.length<5 || !/\p{L}/u.test(key) || known.has(key) || original.includes(key)) continue;
+    known.add(key);additions.push(value);
+  }
+  return [nativeText,...additions].filter(value=>value.trim()).join("\n");
+}
+function questionFields(container, initial={}) {
+  const fieldset=document.createElement("fieldset");
+  fieldset.className="question-fields";
+  const question=document.createElement("textarea"), answer=document.createElement("textarea");
+  question.rows=2;answer.rows=2;
+  question.value=initial.question||"";answer.value=initial.answer||"";
+  const kind=document.createElement("select");
+  for(const [value,name] of [["exact","단답형"],["term","용어형"],["self","서술형"],["copy","따라 치기"]]) {
+    const option=document.createElement("option");
+    option.value=value;option.textContent=name;kind.append(option);
+  }
+  kind.value=initial.kind||"exact";
+  for(const [title,field] of [["문제",question],["정답",answer],["유형",kind]]) {
+    const label=document.createElement("label");label.textContent=title;label.append(field);fieldset.append(label);
+  }
+  container.append(fieldset);
+  return {question,answer,kind};
+}
+function readQuestion(fields,page) {
+  const question=fields.question.value.trim(), answer=fields.answer.value.trim();
+  if(!question&&!answer) return null;
+  if(!question||!answer) throw new Error(`${page?`${page}쪽 · `:""}문제와 정답을 둘 다 입력해 줘.`);
+  return makeCard(fields.kind.value,question,answer,page);
+}
+const manualFields=questionFields(el("manualFields"));
+el("pdfForm").onsubmit=async event=>{
+  event.preventDefault();
+  const file=el("pdf").files[0], pageRange=el("range").value;
+  if(!file) return;
+  const status=el("importStatus"), button=el("importPdf");
+  pendingPdf=null;el("pdfReview").hidden=true;el("replacePages").checked=false;
+  button.disabled=true;status.textContent="PDF를 읽는 중…";
+  const readImages=el("readImages").checked;
+  let documentTask, worker, ocrFailed=false;
+  try {
+    const title=file.name.replace(/\.pdf$/i,"").normalize("NFC");
+    if(!readImages && title==="기말환생ppt1" && file.size===88679093) {
+      const groups=addExamDecks(parsePages(pageRange,12));
+      await linkPdf(groups,file);
+      status.textContent=groups.length
+        ? ""
+        : "선택한 페이지에서 확인된 문제를 찾지 못했어. 1–3쪽, 6–10쪽, 12쪽 중에서 골라 줘.";
+      return;
+    }
+    const pdfjs=await getPdfModule();
+    documentTask=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
+    const pdf=await documentTask.promise;
+    const pages=parsePages(pageRange,pdf.numPages), groups=[];
+    for(const page of pages) {
+      status.textContent=`${page}쪽에서 ${worker?"글과 이미지를":"글을"} 읽는 중…`;
+      const pdfPage=await pdf.getPage(page);
+      const nativeText=pdfText((await pdfPage.getTextContent()).items).normalize("NFC");
+      const curated=title==="CG_10_Surface_Rendering_shading" && pdf.numPages===29 &&
+        (page===11? /Direct\s*Illumination/i.test(nativeText) : page===12 && /Polygon\s*Shading/i.test(nativeText))
+        ? shadingReview[page] : null;
+      let extracted=curated?curated.join("\n"):nativeText;
+      const hasText=(nativeText.match(/\p{L}/gu)||[]).length>=30;
+      let scan=readImages&&!curated&&!hasText;
+      if(readImages&&!curated&&hasText) {
+        try {
+          const ops=await pdfPage.getOperatorList();
+          scan=ops.fnArray.some(op=>[
+            pdfjs.OPS.paintImageXObject,pdfjs.OPS.paintInlineImageXObject,pdfjs.OPS.paintImageXObjectRepeat,
+            pdfjs.OPS.paintInlineImageXObjectGroup
+          ].includes(op));
+        } catch {ocrFailed=true;}
+      }
+      if(scan&&!worker&&!ocrFailed) {
+        status.textContent="한글·영문 이미지 인식 준비 중…";
+        try {worker=await createOcrWorker();} catch {ocrFailed=true;}
+      }
+      if(scan&&worker) {
+        let canvas;
+        try {
+          canvas=await rasterPage(pdfPage,2100);
+          const {data}=await worker.recognize(canvas);
+          extracted=mergeOcrText(nativeText,data);
+        } catch {ocrFailed=true;}
+        finally {if(canvas) canvas.width=canvas.height=0;}
+      }
+      groups.push({page,extracted:curated?"":extracted,curated});
+    }
+    pendingPdf={title,groups,file};
+    const review=el("reviewPages");
+    review.replaceChildren();
+    for(const group of groups) {
+      const label=document.createElement("label"), input=document.createElement("textarea");
+      label.textContent=`${group.page}쪽 추출 내용`;
+      input.rows=4;
+      input.value=group.extracted;
+      group.input=input;
+      label.append(input);
+      const section=document.createElement("section"), preview=document.createElement("button");
+      preview.className="review-photo";preview.textContent="원본 보기";
+      preview.onclick=()=>{
+        openPhotoDialog(group.page);
+        showPdfPage(file,group.page,photoGeneration);
+      };
+      const questions=document.createElement("div"), addQuestion=document.createElement("button");
+      addQuestion.type="button";addQuestion.className="review-photo";addQuestion.textContent="문제 직접 쓰기";
+      group.fields=[];
+      for(const card of parsePasted(group.curated?.join("\n")||"")) group.fields.push(questionFields(questions,card));
+      addQuestion.onclick=()=>{
+        const fields=questionFields(questions);
+        group.fields.push(fields);fields.question.focus();
+      };
+      section.append(preview);
+      if(!group.curated) section.append(label);
+      section.append(questions,addQuestion);
+      review.append(section);
+    }
+    el("pdfReview").hidden=el("pdfForm").hidden;
+    status.textContent=ocrFailed?"일부 이미지의 글자를 읽지 못했어. 원본을 열어 보충할 수 있어.":"";
+  } catch(error) {
+    status.textContent=error.name==="PasswordException"?"잠긴 PDF야. 잠금 해제된 파일을 올려 줘.":error.message;
+  } finally {
+    button.disabled=false;
+    if(worker) await worker.terminate().catch(()=>{});
+    if(documentTask) await documentTask.destroy().catch(()=>{});
+  }
+};
+el("confirmPdf").onclick=async ()=>{
+  if(!pendingPdf) return;
+  const {title,groups,file}=pendingPdf;
+  let newDecks;
+  try {
+    newDecks=groups.map(({page,input,fields})=>({
+      title:`${title} · ${page}쪽`,source:"PDF",cards:[...fields.map(entry=>readQuestion(entry,page)).filter(Boolean),...generate(input.value,page)],mastered:[],group:el("importGroup").value
+    })).filter(deck=>deck.cards.length);
+  } catch(error) {
+    el("importStatus").textContent=error.message;
+    return;
+  }
+  if(!newDecks.length) {
+    el("importStatus").textContent="문장을 읽을 수 있는 상태로 입력한 뒤 다시 눌러 줘.";
+    return;
+  }
+  if(el("replacePages").checked) {
+    for(const fresh of newDecks) {
+      const previous=decks.filter(deck=>deck.source==="PDF"&&deck.title.normalize("NFC")===fresh.title&&(deck.group||"")===fresh.group);
+      if(!previous.length) continue;
+      const completed=new Set(previous.flatMap(deck=>deck.mastered.map(index=>JSON.stringify(deck.cards[index]))));
+      const index=decks.indexOf(previous[0]);
+      fresh.mastered=fresh.cards.flatMap((card,index)=>completed.has(JSON.stringify(card))?[index]:[]);
+      decks=decks.filter(deck=>!previous.includes(deck));
+      decks.splice(index,0,fresh);
+    }
+  }
+  const additions=newDecks.filter(deck=>!decks.some(existing=>(existing.group||"")===deck.group && sameDeck(existing,deck)));
+  const duplicates=el("replacePages").checked?0:newDecks.length-additions.length;
+  const related=newDecks.map(deck=>decks.find(existing=>(existing.group||"")===deck.group && sameDeck(existing,deck))||deck);
+  decks.unshift(...additions);
+  pendingPdf=null;el("pdfReview").hidden=true;
+  save();renderDesks();
+  if(file) await linkPdf(related,file);
+  el("importStatus").textContent=duplicates?`중복 ${duplicates}개 제외`:"";
+};
+const examUnits=[
+  ["멸종과 생물다양성",[
+    ["self","해빙이 줄면 북극곰의 생존이 어려워지는 이유는?","해빙이 줄어들면 사냥할 기회가 감소해 먹이 확보에 어려움을 겪는다.",1],
+    ["term","특정 지역에서만 한 종이 사라지는 현상은?","지역절멸",2],
+    ["term","개체 수가 크게 줄어 생태계에서 하던 역할을 거의 수행하지 못하는 상태는?","생태적 멸종",2],
+    ["term","한 종의 모든 개체가 사라지는 현상은?","생물학적 멸종",2],
+    ["self","과거 대멸종을 일으킨 환경 변화나 사건을 세 가지 들어 봐.","급격한 기후 변화, 대규모 화산 활동, 소행성 충돌, 해양 환경 변화 중 세 가지.",2],
+    ["self","생물다양성 핫스폿의 두 가지 특징은?","고유종이 많고, 서식지 파괴가 심각하다.",3]
+  ]],
+  ["종을 보전하는 이유",[
+    ["self","생물종을 보전하는 이유를 자원과 생태계 기능 측면에서 설명해 봐.","생물종은 식량·목재·의약품 등 자원을 제공하고, 생태계 서비스에도 기여한다.",6],
+    ["self","자연을 관리한다는 관점에서 인간에게 어떤 책임이 있는가?","자연이 가진 고유한 기능을 존중하고 자원을 아끼며 보호할 책임이 있다.",7],
+    ["blank","동식물에서 얻은 물질은 _____ 개발의 출발점이 될 수 있다.","신약",8]
+  ]],
+  ["멸종을 가속하는 요인",[
+    ["self","인간이 멸종을 가속하는 근본 요인을 두 가지 이상 들어 봐.","인구 증가, 자원 사용 증가, 자연자본 가치의 저평가, 빈곤 중 두 가지 이상.",9],
+    ["exact","HIPPCO에서 H가 가리키는 멸종 요인은?","서식지 손실 / 서식지 파괴 / Habitat loss",10],
+    ["term","What does the I in HIPPCO stand for?","Invasive species",10],
+    ["term","What does the C in HIPPCO stand for?","Climate change",10],
+    ["term","HIPPCO에서 O에 해당하는 요인을 한국어로 써 봐.","남획 / 과잉 이용 / 과도한 이용",10],
+    ["self","HIPPCO의 여섯 가지 요인을 순서대로 써 봐.","서식지 손실·황폐화·단편화, 외래종, 인구 및 자원 사용 증가, 오염, 기후변화, 남획.",10],
+    ["self","자료에 나온 조류 감소 요인 세 가지는?","서식지 상실, 서식지 단편화, 기후변화.",12]
+  ]]
+];
+function addExamDecks(pages) {
+  const groups=[];
+  for(const [unit,entries] of examUnits) {
+    const selected=entries.filter(entry=>pages.includes(entry[3]));
+    if(!selected.length) continue;
+    const cards=selected.map(entry=>makeCard(...entry));
+    const title=`기말환생ppt1 · ${unit}`;
+    const existing=decks.find(deck=>deck.source==="기말환생ppt1" && deck.title===title && (deck.group||"")===el("importGroup").value &&
+      JSON.stringify(deck.cards)===JSON.stringify(cards));
+    if(existing) groups.push(existing);
+    else {
+      const deck={title,cards,source:"기말환생ppt1",mastered:[],group:el("importGroup").value};
+      decks.unshift(deck);groups.push(deck);
+    }
+  }
+  save();renderDesks();
+  return groups;
+}
+const finalExamUnits = [
+  ["멸종과 생물다양성", "기말환생ppt1(1)", [
+    ["self","어떤 종이 A 지역에서만 사라졌고 다른 지역에서는 살아 있다. 이 현상을 나머지 두 멸종 유형과 비교하시오.","지역절멸이다. 생태적 멸종은 개체가 남아 있어도 그 수가 매우 적어 생태계 기능을 사실상 수행하지 못하는 상태다. 생물학적 멸종은 전 세계에서 해당 종의 개체가 사라진 상태다.",2],
+    ["term","A species persists, but its abundance is too low for it to perform its ecological role. 이 현상의 이름은?","생태적 멸종 / ecological extinction",2],
+    ["self","제6의 대멸종을 과거 대멸종과 원인 측면에서 비교하시오.","과거 대멸종의 주요 원인으로 급격한 기후 변화, 화산 활동, 소행성 충돌, 해양환경 변화가 제시된다. 현재의 멸종 가속은 서식지 파괴 등 인간 활동의 영향이 크다.",2],
+    ["self","핵심종이 감소했을 때 해당 종의 개체 수 변화보다 더 큰 생태계 변화가 일어날 수 있는 이유를 쓰시오.","핵심종은 개체 수나 생물량에 비해 군집의 구조와 기능에 미치는 영향이 크다. 감소하면 먹이망과 종 사이 상호작용이 연쇄적으로 바뀔 수 있다.",2],
+    ["self","생물다양성 핫스폿을 찾을 때 종 수가 많다는 사실만으로 부족한 이유는?","다른 곳에서 발견되지 않는 고유종이 많고 서식지 파괴가 심각한 곳이어야 한다. 그런 지역에서 종을 잃으면 다른 지역 개체군으로 보전할 여지가 작다.",3],
+    ["self","멸종위기종 보전의 근거를 생태계 기능과 인간의 이용 가치에서 각각 예를 들어 쓰시오.","종은 생태계 기능과 자연서비스를 유지하는 데 기여한다. 인간에게는 식량·목재·의약품 등의 자원을 제공하며 잠재적 이용 가치도 있다.",6],
+    ["self","HIPPCO의 여섯 요인을 순서대로 쓰고 자료에서 가장 큰 요인으로 다룬 것을 표시하시오.","H 서식지 손실·황폐화·단편화, I 침입외래종, P 인구 증가와 자원 사용 증가, P 오염, C 기후변화, O 남획·과잉 이용. 자료에서 가장 중요한 요인은 서식지 손실이다.",10],
+    ["term","HIPPCO에서 두 번째 P가 뜻하는 것은?","오염 / Pollution",10],
+    ["self","해빙 감소가 북극곰의 번식에 불리해지는 과정을 먹이 확보와 연결하시오.","해빙이 줄면 해빙 위에서 먹이를 사냥할 기회가 줄어든다. 먹이 확보와 지방 축적이 어려워져 번식과 새끼 생존에도 불리할 수 있다.",1],
+    ["self","장거리 이동 조류에서 번식지 외에 중간 기착지를 보전해야 하는 이유는?","이동 중 에너지를 보충하고 쉴 수 있는 기착지가 필요하다. 경로 중 일부 기착지가 사라져도 이동과 생존에 문제가 생길 수 있다.",12]
+  ]],
+  ["섬 생물지리와 단편화", "기말환생ppt2", [
+    ["self","크기와 본토까지의 거리가 다른 섬에서 이입률과 절멸률은 어떻게 달라지는가?","가까운 섬은 본토에서 개체가 도달하기 쉬워 이입률이 높다. 큰 섬은 일반적으로 개체군이 크고 서식처가 다양해 절멸률이 낮다. 조건이 비슷하면 크고 가까운 섬에서 더 많은 종을 유지한다.",1],
+    ["term","섬의 이입률과 절멸률이 같아지는 지점의 종 수를 무엇이라고 하는가?","평형 종수 / 평형종수 / 평형 종 수",1],
+    ["self","평형 종수에 도달했을 때 섬에서 종의 구성이 바뀔 수 있는지 설명하시오.","바뀔 수 있다. 이입과 절멸의 속도가 같아 총 종 수는 평균적으로 유지되지만, 새 종이 들어오고 기존 종이 사라지는 교체는 계속된다.",1],
+    ["self","자연적 단편화와 인위적 단편화가 생물다양성에 미치는 영향을 비교하시오.","오랜 기간에 걸친 자연적 고립은 집단 분화와 종분화에 기여할 수 있다. 인위적 단편화는 흔히 급격한 서식지 손실과 고립을 수반해 개체군과 다양성에 부정적으로 작용한다.",1],
+    ["self","거리가 같은 두 서식지 조각 중 하나만 좁아졌다. 좁아진 곳에서 종이 줄어드는 이유를 개체군 크기와 연결하시오.","작은 면적은 일반적으로 더 적은 개체와 자원을 수용한다. 소규모 개체군은 우연한 변동이나 교란에 더 취약해 지역 절멸 위험이 높다.",1],
+    ["self","도로가 서식지를 둘로 나눌 때 유전자 흐름과 재정착에 미치는 영향을 설명하시오.","이동과 교배가 줄어 조각 사이 유전자 흐름이 감소한다. 일부 조각에서 개체군이 사라졌을 때 다른 조각의 개체가 들어와 재정착하기도 어려워진다.",1]
+  ]],
+  ["외래종과 먹이망", "기말환생ppt2", [
+    ["self","외래종의 유입·정착·확산을 구분하고 침입외래종에서 추가로 고려할 점을 쓰시오.","유입은 새로운 지역에 들어오는 것, 정착은 그곳에서 번식하며 개체군을 유지하는 것, 확산은 분포가 넓어지는 것이다. 침입외래종은 확산과 함께 생태계 등에 부정적인 영향을 준다.",3],
+    ["term","선박이 안정성을 위해 채웠다가 다른 항구에서 배출하며 생물도 함께 옮길 수 있는 물은?","선박평형수 / 선박 평형수 / 평형수 / ballast water",3],
+    ["self","선박평형수에 의한 외래종 유입 과정을 두 항구를 예로 설명하시오.","출발 항구에서 물을 채울 때 플랑크톤·알·유생 등이 들어간다. 도착 항구에서 방류하면 새 환경으로 유입되고, 조건이 맞으면 생존·번식할 수 있다.",3],
+    ["self","높은 유전적 변이가 일부 외래종의 정착 성공에 유리할 수 있는 이유는?","개체마다 환경에 대한 반응이 다르면 새로운 온도·염분 등에서도 일부가 살아남아 번식할 가능성이 높아질 수 있다.",4],
+    ["self","생물축적과 생물농축을 각각 개체와 영양단계라는 기준으로 구분하시오.","생물축적은 한 개체에서 물질 유입이 제거보다 빨라 체내에 쌓이는 현상이다. 생물농축은 먹이망을 따라 올라갈수록 물질의 체내 농도가 커지는 현상이다.",7],
+    ["term","잔류성 오염물질의 농도가 먹이망의 상위 영양단계에서 커지는 현상은?","생물농축 / 영양단계 농축 / biomagnification",7],
+    ["self","같은 오염 수역에서 큰 포식어의 오염 농도가 작은 먹이생물보다 높을 수 있는 이유는?","포식자가 많은 먹이를 섭취하고, 쉽게 분해되거나 배출되지 않는 오염물질이 체내에 축적된다. 이 과정이 영양단계를 따라 반복되면 농도가 높아진다.",7],
+    ["self","번식에 중요한 큰 개체가 선택적으로 계속 포획될 때 개체군에 생길 수 있는 변화를 설명하시오.","번식에 기여하는 개체가 감소해 보충이 어려워지고 크기와 연령 구조가 바뀔 수 있다. 지속적인 선택압은 성장·성숙 특성에도 영향을 줄 수 있다.",8]
+  ]],
+  ["보전 제도", "기말환생ppt3", [
+    ["self","CBD와 CITES가 각각 다루는 핵심 주제를 비교하시오.","CBD는 생물다양성 보전, 구성 요소의 지속가능한 이용, 유전자원 이용 이익의 공정하고 공평한 공유를 다룬다. CITES는 멸종위기 야생동식물의 국제거래를 규제해 거래가 종의 생존을 위협하지 않도록 한다.",4],
+    ["term","Convention on International Trade in Endangered Species of Wild Fauna and Flora의 약자는?","CITES",4],
+    ["term","생물다양성 보전과 지속가능한 이용, 유전자원 이용 이익 공유를 포괄하는 국제협약의 약자는?","CBD",4],
+    ["self","한 야생동물의 국제거래가 멸종 위험을 높이는 상황에서 CITES의 역할을 설명하시오.","등재 종의 국제거래에 허가 등 규제를 적용해 상업 거래가 야생 개체군의 생존을 위협하지 않도록 한다. 규제 수준은 해당 종의 부속서에 따라 다르다.",4],
+    ["term","자료에서 다룬 미국의 멸종위기종 보호법 이름 또는 약자는?","Endangered Species Act / The Endangered Species Act / ESA",7]
+  ]],
+  ["산림과 가장자리 효과", "환생 기말 범위 (4)", [
+    ["self","일차림과 이차림을 교란과 천이의 관점에서 구분하시오.","일차림은 큰 교란 이후 재생한 이차림과 구별되는, 오랫동안 형성된 숲이다. 이차림은 벌채나 화재 등 교란 뒤 남아 있는 토양을 기반으로 이차천이를 통해 다시 형성된 숲이다.",1],
+    ["self","벌채 후 토양이 남은 곳과 기반암만 드러난 곳의 천이를 비교하시오.","토양이 남은 곳에서는 이차천이가 일어나며 잔존 종자·뿌리·토양생물이 회복을 도울 수 있다. 토양이 없는 기반암에서는 일차천이가 시작되어 토양이 형성되는 단계부터 진행된다.",1],
+    ["self","산림이 홍수와 토양 침식을 완화하는 과정을 설명하시오.","수관과 낙엽층이 강우 충격을 줄이고, 뿌리가 토양을 붙잡으며 침투를 돕는다. 지표 유출이 줄거나 느려져 침식과 홍수 위험이 완화될 수 있다.",4],
+    ["term","서로 다른 서식지가 맞닿은 경계에서 종 구성과 개체군 구조가 달라지는 현상은?","가장자리 효과 / edge effect",5],
+    ["term","서로 다른 서식지나 군집 사이의 전이대는?","에코톤 / ecotone / 전이대",5],
+    ["self","가장자리 영향 폭이 일정할 때 서식지를 여러 조각으로 나누면 내부종이 불리한 이유는?","조각이 작아지면 전체 면적에 대한 둘레의 비율이 커진다. 폭이 비슷한 가장자리의 면적 비중이 증가해 내부 서식지가 줄고, 내부종은 가장자리의 미기후와 종 상호작용 변화에 더 노출된다.",5],
+    ["self","폭 50m의 가장자리 영향을 받는 900m × 900m 정사각형의 내부 면적과, 같은 면적을 450m × 450m 네 조각으로 나눈 뒤의 총 내부 면적을 구하시오.","한 조각: (900−100)² = 640,000m² = 64ha. 네 조각: 4 × (450−100)² = 490,000m² = 49ha. 총면적이 같아도 내부 면적은 15ha 감소한다.",5],
+    ["self","산림이 크게 교란되어 표토까지 유실되면 식생 회복이 늦어지는 이유는?","표토와 함께 영양분·유기물·종자·뿌리와 토양생물이 줄어든다. 수분 보유량이 낮아지고 새 식물이 정착하기 어려워 회복이 지연될 수 있다.",9]
+  ]],
+  ["농업과 통합 해충 관리", "환생기말정리마지막", [
+    ["self","단일재배가 늘고 윤작이 줄면 살충제 사용량이 늘어도 작물 손실이 줄지 않을 수 있는 이유를 설명하시오.","같은 작물이 넓고 연속적으로 있으면 해충이 기주를 쉽게 찾고 번식한다. 윤작이 줄면 해충의 생활사가 끊기지 않고, 다양한 서식처 감소와 살충제 사용으로 천적이 줄거나 저항성이 커질 수 있다.",2],
+    ["self","윤작이 특정 작물에 의존하는 해충에 효과적인 이유는?","같은 밭에 다른 작물을 번갈아 심으면 해당 해충의 기주가 일정 기간 사라져 생활사와 번식이 끊길 수 있다.",2],
+    ["self","같은 살충제를 반복해서 사용하면 저항성이 증가하는 과정을 자연선택으로 설명하시오.","감수성 개체는 더 많이 죽고 저항성 개체는 상대적으로 살아남아 번식한다. 그 결과 개체군에서 저항성 형질의 빈도가 높아진다.",2],
+    ["term","해충을 작물에서 밀어내고 다른 곳으로 유인하는 방법은?","밀고 당기기 전략 / 밀고 당기는 전략 / push pull / push-pull / 푸시풀",2],
+    ["self","밀고 당기기 전략에서 기피식물과 유인식물의 역할을 각각 쓰시오.","기피식물은 해충이 주작물로 접근하는 것을 줄인다. 유인식물은 해충을 주작물 밖으로 끌어 피해를 분산시키거나 별도로 관리할 수 있게 한다.",2],
+    ["self","통합 해충 관리에서 해충을 발견했다고 바로 살충제를 뿌리지 않는 이유는?","목표는 해충 박멸이 아니라 피해를 경제적으로 허용할 수 있는 수준 이하로 유지하는 것이다. 예찰하고 경제적 방제 기준을 고려해 윤작·천적 활용 등 여러 수단을 조합하며 필요할 때 약제를 사용한다.",4],
+    ["term","예찰·재배법·생물적 방제와 필요 시 약제 사용을 조합하는 해충 관리 전략의 약자는?","IPM",4],
+    ["self","해충 관리에서 환경수용력 K를 낮춘다는 말의 뜻과 예시를 쓰시오.","환경이 지속적으로 지탱할 수 있는 해충 개체 수를 낮춘다는 뜻이다. 윤작이나 기주 잔재 제거로 해충에게 이용 가능한 먹이와 은신처를 줄일 수 있다.",4],
+    ["self","해충 피해가 생기는 경제적 피해수준과 방제에 착수하는 방제수준의 관계를 설명하시오.","경제적 피해수준은 해충 피해액이 방제 비용과 같아지는 수준이다. 방제수준은 그 수준에 이르기 전에 관리 행동을 시작하도록 보통 더 낮게 잡는다.",4]
+  ]]
+];
+function addFinalExam() {
+  const name="환경생물학 기말 예상문제";
+  let group=studyGroups.find(group=>group.name===name);
+  if(!group) {
+    group={id:"environment-final-practice",name};
+    studyGroups.push(group);
+  }
+  const additions=[];
+  for(const [title,pdfName,entries] of finalExamUnits) {
+    const deck={title,pdfName,source:pdfName,group:group.id,cards:entries.map(entry=>makeCard(...entry)),mastered:[]};
+    if(!decks.some(existing=>existing.group===group.id&&sameDeck(existing,deck))) additions.push(deck);
+  }
+  decks.unshift(...additions);
+  groupFilter=group.id;
+  fillGroupSelect(el("importGroup"),false,group.id);
+  save();renderDesks();
+  el("groupFilter").focus();
+}
+el("exam").onclick=addFinalExam;
+const sessionPDFs=new Map();
+function sourceStore(mode, operation) {
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open("typing-library-sources",1);
+    open.onupgradeneeded=()=>open.result.createObjectStore("files");
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result;
+      const transaction=db.transaction("files",mode);
+      const request=operation(transaction.objectStore("files"));
+      transaction.oncomplete=()=>{db.close();resolve(request.result);};
+      transaction.onabort=()=>{db.close();reject(transaction.error);};
+    };
+  });
+}
+async function linkPdf(group,file) {
+  if(!group.length) return;
+  const key=file.name.replace(/\.pdf$/i,"").normalize("NFC")+":"+file.size;
+  sessionPDFs.set(key,file);
+  for(const deck of group) deck.pdfKey=key;
+  save();
+  try {await sourceStore("readwrite",store=>store.put(file,key));}
+  catch { /* Retain the PDF for this open tab when browser storage is unavailable. */ }
+}
+let photoGeneration=0;
+async function showPdfPage(file, page, generation) {
+  const status=el("photoStatus");
+  status.textContent="원본 페이지 여는 중…";
+  let task;
+  try {
+    const pdfjs=await getPdfModule();
+    task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
+    const pdf=await task.promise;
+    if(page>pdf.numPages) throw new Error("선택한 PDF에 해당 페이지가 없어.");
+    const canvas=await rasterPage(await pdf.getPage(page),1600);
+    if(generation!==photoGeneration) return false;
+    const display=el("pagePicture");
+    display.width=canvas.width;display.height=canvas.height;
+    display.getContext("2d").drawImage(canvas,0,0);
+    display.hidden=false;el("photoPicker").hidden=true;status.textContent="";
+    return true;
+  } catch(error) {
+    if(generation===photoGeneration) {
+      status.textContent=error.message||"PDF 페이지를 열 수 없어.";
+      el("photoPicker").hidden=!photoDeck;
+    }
+    return false;
+  } finally {if(task) await task.destroy().catch(()=>{});}
+}
+let photoDeck,photoPage;
+function openPhotoDialog(page, deck=null) {
+  const generation=++photoGeneration;
+  photoDeck=deck;photoPage=page;
+  el("photoTitle").textContent=`PDF 원본 · ${page}쪽`;
+  el("pagePicture").hidden=true;el("photoPicker").hidden=true;
+  el("photoStatus").textContent="";
+  el("photoFile").value="";
+  el("photoDialog").showModal();
+  return generation;
+}
+el("photo").onclick=async ()=>{
+  if(!card?.page) return;
+  if(outcome===null && !el("answer").readOnly) hinted=true;
+  const generation=openPhotoDialog(card.page,active);
+  const key=photoDeck.pdfKey;
+  let file=sessionPDFs.get(key);
+  if(!file && key) {
+    try {file=await sourceStore("readonly",store=>store.get(key));} catch {}
+  }
+  if(generation!==photoGeneration) return;
+  if(file) await showPdfPage(file,photoPage,generation);
+  else el("photoPicker").hidden=false;
+};
+el("photoFile").onchange=async ()=>{
+  const file=el("photoFile").files[0];
+  if(!file||!photoDeck) return;
+  const expected=photoDeck.pdfName||(photoDeck.source==="기말환생ppt1"? "기말환생ppt1":
+    photoDeck.title.replace(/ · \d+쪽$/,"").normalize("NFC"));
+  if(file.name.replace(/\.pdf$/i,"").normalize("NFC")!==expected) {
+    el("photoStatus").textContent=`원본 PDF ‘${expected}’를 선택해 줘.`;
+    return;
+  }
+  const generation=++photoGeneration, selectedDeck=photoDeck;
+  if(await showPdfPage(file,photoPage,generation)) {
+    await linkPdf(decks.filter(deck=>deck===selectedDeck||
+      (deck.pdfName===expected || (deck.source===selectedDeck.source && deck.title.startsWith(expected+" · ")))),file);
+  }
+};
+el("photoDialog").addEventListener("close",()=>{photoGeneration++;});
+const modelURLs=new Map();
+const modelsPerPage=16;
+let modelPage=0;
+function renderModelPage() {
+  const entries=[...modelURLs.values()];
+  const count=Math.max(1,Math.ceil(entries.length/modelsPerPage));
+  modelPage=Math.min(modelPage,count-1);
+  entries.forEach(({entry},index)=>{
+    entry.hidden=Math.floor(index/modelsPerPage)!==modelPage;
+  });
+  el("modelPages").hidden=count===1;
+  el("modelPageNumber").textContent=`${modelPage+1} / ${count}`;
+  el("modelPrev").disabled=modelPage===0;
+  el("modelNext").disabled=modelPage+1===count;
+}
+el("modelPrev").onclick=()=>{if(modelPage>0){modelPage--;renderModelPage();}};
+el("modelNext").onclick=()=>{
+  if((modelPage+1)*modelsPerPage<modelURLs.size){modelPage++;renderModelPage();}
+};
+let modelModule;
+function loadModelViewer() {
+  if(customElements.get("model-viewer")) return Promise.resolve();
+  if(!modelModule) modelModule=import("https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js")
+    .then(()=>customElements.whenDefined("model-viewer")).catch(error=>{modelModule=null;throw error;});
+  return modelModule;
+}
+function addModel(file) {
+  const name=file.name;
+  const old=modelURLs.get(name);
+  if(old) {old.entry.remove();URL.revokeObjectURL(old.url);}
+  const url=URL.createObjectURL(file), element=document.createElement("model-viewer");
+  element.setAttribute("src",url);element.setAttribute("alt",name.replace(/\.glb$/i,""));
+  element.setAttribute("camera-controls","");element.setAttribute("loading","lazy");element.setAttribute("disable-zoom","");
+  element.setAttribute("interaction-prompt","none");
+  element.setAttribute("shadow-intensity","0.65");
+  element.addEventListener("error",()=>{el("saveStatus").textContent=`‘${name}’ 모델을 표시할 수 없어.`;});
+  const entry=document.createElement("div"), invite=document.createElement("button");
+  const host={name:name.replace(/\.glb$/i,""),url};
+  entry.className="model-npc";
+  invite.textContent=host.name;
+  invite.setAttribute("aria-label",`${host.name}에게 문제 받기`);
+  invite.onclick=()=>chooseHost(host);
+  entry.append(element,invite);
+  modelURLs.set(name,{url,entry});
+  const following=[...modelURLs.values()][[...modelURLs.keys()].indexOf(name)+1];
+  el("models").insertBefore(entry,following?.entry||null);
+  renderModelPage();
+}
+el("modelFiles").onchange=async ()=>{
+  const files=[...el("modelFiles").files].filter(file=>/\.glb$/i.test(file.name));
+  el("modelFiles").value="";
+  if(!files.length) return;
+  try {
+    await loadModelViewer();
+    for(const file of files) addModel(file);
+    try {
+      await sourceStore("readwrite",store=>{
+        for(const file of files) store.put(file,"model:"+file.name);
+      });
+    } catch {}
+  } catch {el("saveStatus").textContent="3D 뷰어를 불러오지 못했어. 인터넷 연결을 확인해 줘.";}
+};
+(async()=>{
+  try {
+    const files=(await sourceStore("readonly",store=>store.getAll())).filter(file=>/\.glb$/i.test(file.name));
+    if(files.length) {
+      await loadModelViewer();
+      for(const file of files) if(!modelURLs.has(file.name)) addModel(file);
+    }
+  } catch {}
+})();
+function parsePasted(value) {
+  return value.trim().split(/\n/).filter(line=>line.trim()).map((line,index)=>{
+    const [question,answer,type,...extra]=line.split("|").map(text=>text.trim());
+    if(!question || !answer || extra.length || (type && !["서술","단답","타자"].includes(type))) {
+      throw new Error(`${index+1}번째 항목을 ‘문제 | 정답 | 유형’ 형식으로 적어 줘. 유형은 서술, 단답, 타자 중 하나야.`);
+    }
+    return makeCard(type==="서술"?"self":type==="타자"?"copy":"exact",question,answer);
+  });
+}
+el("pasteForm").onsubmit=event=>{
+  event.preventDefault();
+  try {
+    const card=readQuestion(manualFields);
+    if(!card) throw new Error("문제와 정답을 입력해 줘.");
+    const title=el("unit").value.trim()||"내 시험 문제", group=el("importGroup").value;
+    const deck=decks.find(item=>item.title===title&&item.source==="붙여넣기"&&(item.group||"")===group);
+    if(deck) {
+      if(deck.cards.some(existing=>JSON.stringify(existing)===JSON.stringify(card))) {
+        el("importStatus").textContent="이미 이 문제 묶음에 있는 문제야.";
+        return;
+      }
+      deck.cards.push(card);save();renderDesks();
+    } else addDeck(title,[card],"붙여넣기");
+    if(groupFilter!=="all"&&groupFilter!==group) {
+      groupFilter=group;renderDesks();
+    }
+    manualFields.question.value="";manualFields.answer.value="";
+    el("importStatus").textContent=`‘${title}’에 문제를 추가했어.`;
+    manualFields.question.focus();
+  } catch(error) {el("importStatus").textContent=error.message;}
+};
+function getDemoDeck() {
+  const previous=decks.find(deck=>deck.source==="예제");
+  return previous||addDeck("생태학 연습",[
+    makeCard("copy","가장자리 효과의 정의를 따라 쳐 봐.","서로 다른 서식지가 만나는 경계에서 생물다양성과 개체군 구조가 달라지는 현상"),
+    makeCard("blank","서식지가 단편화되면 상대적으로 _____ 비중이 커진다.","가장자리"),
+    makeCard("term","What is the edge effect? 한국어로 답해 봐.","가장자리 효과"),
+    makeCard("self","서식지 단편화가 내부종에 불리한 이유는?","핵심: 가장자리 비중이 커지고, 내부 서식지 면적이 줄어든다.")
+  ],"예제");
+}
+el("demo").onclick=()=>start(getDemoDeck());
+function start(deck,host={animal:"cat",name:animalNames.cat}) {
+  showQuizHost(host);
+  active=deck;
+  mastered=new Set(deck.mastered);
+  if(mastered.size===deck.cards.length) mastered.clear();
+  queue=deck.cards.map((_,i)=>i).filter(i=>!mastered.has(i));
+  el("lobby").hidden=true;el("home").hidden=false;el("play").hidden=false;
+  renderCard();
+}
+function renderCard() {
+  card=active.cards[queue[0]];
+  hinted=false;outcome=null;
+  el("position").textContent=`${active.title} · ${mastered.size} / ${active.cards.length} 완료`;
+  el("progress").max=active.cards.length;el("progress").value=mastered.size;
+  el("kind").hidden=!card;el("source").hidden=!card?.page;el("photo").hidden=!card?.page;
+  el("answerForm").hidden=!card;el("typing").hidden=card?.kind!=="copy";
+  for(const name of ["next","again","knew"]) el(name).hidden=true;
+  el("feedback").textContent="";
+  el("answer").value="";el("answer").readOnly=false;
+  for(const name of ["submit","hint","skip"]) el(name).disabled=false;
+  if(!card) {
+    el("question").textContent="연습 완료";
+
+    el("question").focus();
+    return;
+  }
+  el("kind").textContent=names[card.kind];
+  el("source").textContent=card.page?`PDF ${card.page}쪽`:"";
+  el("question").textContent=card.question;
+  paintTyping();
+  el("answer").focus();
+}
+function punctuationIsOptional(char, previous, following) {
+  if (!/\p{P}/u.test(char)) return false;
+  return !(/[.,．，]/u.test(char) && /\p{Nd}/u.test(previous||"") && /\p{Nd}/u.test(following||""));
+}
+function withoutOptionalPunctuation(text) {
+  const chars=Array.from(text);
+  return chars.filter((char,index)=>!punctuationIsOptional(char,chars[index-1],chars[index+1])).join("");
+}
+function paintTyping() {
+  if(card?.kind!=="copy") return;
+  const typed=Array.from(withoutOptionalPunctuation(el("answer").value.normalize("NFC")).trimStart().replace(/\s+/g," "));
+  const target=el("typing");target.replaceChildren();
+  const expected=Array.from(card.answer.normalize("NFC").trim());
+  let position=0, lastWasSpace=false;
+  for(const [index,ch] of expected.entries()) {
+    const span=document.createElement("span");span.textContent=ch;
+    if(!punctuationIsOptional(ch,expected[index-1],expected[index+1])) {
+      const isSpace=/\s/u.test(ch);
+      if(!isSpace || !lastWasSpace) {
+        span.className=position>=typed.length?"pending":typed[position]===(isSpace?" ":ch)?"correct":"wrong";
+        position++;
+      }
+      lastWasSpace=isSpace;
+    }
+    target.append(span);
+  }
+}
+function normalize(text, kind) {
+  const value=withoutOptionalPunctuation(text.normalize(kind==="copy"?"NFC":"NFKC")).trim().replace(/\s+/g," ");
+  return kind==="copy"?value:value.toLowerCase();
+}
+function matches(typed,expected,kind) {
+  const answer=normalize(typed,kind);
+  if(!answer) return false;
+  const variants=kind==="copy"?[expected]:expected.split(" / ");
+  return variants.map(value=>normalize(value,kind)).some(value=>value===answer ||
+    (kind!=="copy" && /^[가-힣 ]+$/u.test(value) && value.replace(/ /g,"")===answer.replace(/ /g,"")));
+}
+function review(correct, message) {
+  outcome=correct;
+  el("answer").readOnly=true;
+  for(const name of ["submit","hint","skip"]) el(name).disabled=true;
+  el("feedback").textContent=message;
+  el("next").hidden=correct===null;
+  el("again").hidden=correct!==null;
+  el("knew").hidden=correct!==null||hinted;
+  (correct===null?el("again"):el("next")).focus();
+}
+function advance(correct) {
+  const index=queue.shift();
+  if(correct) {
+    mastered.add(index);
+    active.mastered=[...mastered];
+    save();
+  } else queue.splice(Math.min(2,queue.length),0,index);
+  renderCard();
+}
+el("answer").oninput=paintTyping;
+el("answerForm").onsubmit=event=>{
+  event.preventDefault();
+  if(!card||el("answer").readOnly||!el("answer").value.trim()) return;
+  if(card.kind==="self") {review(null,`모범 답안\n${card.answer}\n핵심이 내 답에 있었는지 확인해 봐.`);return;}
+  const correct=matches(el("answer").value,card.answer,card.kind);
+  review(correct&&!hinted,correct?(hinted?"힌트 없이 한 번 더 풀어 보자.":"정답!"):`정답 · ${card.answer}\n잠시 뒤 한 번 더 나와.`);
+};
+el("skip").onclick=()=>review(false,`정답 · ${card.answer}\n잠시 뒤 한 번 더 나와.`);
+el("hint").onclick=()=>{
+  hinted=true;
+  el("feedback").textContent=card.kind==="self"?`핵심 일부 · ${card.answer.slice(0,Math.max(4,Math.floor(card.answer.length/3)))}…`:
+    card.kind==="copy"?"회색 글자를 보면서 끝까지 입력해 봐.":`첫 글자 · ${Array.from(card.answer)[0]}`;
+  if(card.kind==="copy") hinted=false;
+  el("answer").focus();
+};
+el("next").onclick=()=>advance(outcome);
+el("again").onclick=()=>advance(false);
+el("knew").onclick=()=>advance(true);
+renderDesks();
+</script>
+</html>
