@@ -156,6 +156,15 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 .accuracy-key{font-size:14px;margin-bottom:0}
 .accuracy-key .correct,.accuracy-key .wrong{padding-right:16px}
 
+
+.pixel-bubble{position:relative;isolation:isolate;margin:0 0 15px;padding:9px 13px;color:#3d2d49;background:#4c3458;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 8px),20px calc(100% - 8px),20px calc(100% - 4px),16px calc(100% - 4px),16px 100%,8px 100%,8px calc(100% - 8px),4px calc(100% - 8px),4px calc(100% - 12px),0 calc(100% - 12px),0 4px,4px 4px);padding-bottom:17px}
+.pixel-bubble::before{content:"";position:absolute;inset:3px 3px 6px;z-index:-1;background:#fff3dd}
+#roomGreeting{position:absolute;z-index:3;top:8%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;font-size:clamp(12px,2.5vw,16px);pointer-events:none}
+#npcGreeting{font-size:16px}
+.model-npc .model-trigger{display:block;width:100%;max-width:none;aspect-ratio:1.28;padding:0;border-radius:5px;background:transparent}
+.model-npc .model-trigger:hover{background:#fff3dd1a}
+.model-npc .model-trigger model-viewer{pointer-events:none}
+.model-npc .model-name:focus-visible,.model-npc .model-trigger:focus-visible{outline-color:#ffd891}
 </style>
 <main>
 
@@ -196,6 +205,7 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 <button class="npc" data-npc="owl" aria-label="부엉이 사서에게 말 걸기" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas></button>
 <button class="npc" data-npc="fox" aria-label="여우 사서에게 말 걸기" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas></button>
 
+<p id="roomGreeting" class="pixel-bubble" hidden></p>
 <div id="models"></div>
 <div class="row model-pages" id="modelPages" hidden>
 <button id="modelPrev" aria-label="이전 캐릭터 페이지">‹</button>
@@ -295,6 +305,7 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 </dialog>
 <dialog id="npcDialog">
 <form id="npcForm"><h2 id="npcName"></h2>
+<p id="npcGreeting" class="pixel-bubble"></p>
 <label>문제 묶음<select id="npcPicker"></select></label>
 <div class="row"><button class="primary">문제 받기</button><button type="button" id="npcClose">닫기</button></div>
 </form>
@@ -414,6 +425,26 @@ function drawNpc(canvas, animal) {
   }
 }
 const animalNames={cat:"고양이 사서",owl:"부엉이 사서",fox:"여우 사서"};
+const npcGreetings={
+  "치이카와":"왔구나! 같이 한 문제만 풀어볼까?",
+  "하치와레":"어떤 단원이든 좋아. 아는 것부터 시작하자!",
+  "우사기":"우라! 문제 골라!",
+  "모몽가":"나랑 같이 풀 문제, 어디 있지?",
+  "쿠리만쥬":"한 모금 쉬고 차근차근 풀어 보자.",
+  "랏코":"자, 문제를 골라 봐. 이유까지 설명할 수 있으면 완벽해.",
+  "시사":"어서 와! 오늘 배운 걸 한 문제씩 점검하자!",
+  "카니":"책 가져왔어! 어떤 문제부터 볼까?"
+};
+let greetingTimer;
+function greetStudyRoom(name) {
+  const bubble=el("roomGreeting");
+  const line=npcGreetings[name];
+  if(!line) return;
+  clearTimeout(greetingTimer);
+  bubble.textContent=`${name} · ${line}`;
+  bubble.hidden=false;
+  greetingTimer=setTimeout(()=>{bubble.hidden=true;},4200);
+}
 let selectedHost;
 for(const npc of document.querySelectorAll(".npc")) {
   const animal=npc.dataset.npc;
@@ -429,6 +460,8 @@ function visibleStudyDecks() {
 let hostDecks=[];
 function chooseHost(host) {
   selectedHost=host;
+  el("roomGreeting").hidden=true;
+  el("npcGreeting").textContent=npcGreetings[host.name]||"어서 와! 나랑 같이 풀 문제를 골라 줘.";
   hostDecks=visibleStudyDecks();
   el("npcName").textContent=host.name;
   const picker=el("npcPicker");
@@ -1732,7 +1765,7 @@ function addModel(name, url, label=name.replace(/\.glb$/i,"")) {
   if(old) {old.entry.remove();URL.revokeObjectURL(old.url);}
   const element=document.createElement("model-viewer");
   element.setAttribute("src",url);element.setAttribute("alt",label);
-  element.setAttribute("camera-controls","");element.setAttribute("loading","lazy");element.setAttribute("disable-zoom","");
+  element.setAttribute("loading","lazy");element.setAttribute("aria-hidden","true");element.tabIndex=-1;
   element.setAttribute("interaction-prompt","none");
   element.setAttribute("shadow-intensity","0.65");
   element.addEventListener("error",()=>{el("saveStatus").textContent=`‘${name}’ 모델을 표시할 수 없어.`;});
@@ -1742,7 +1775,15 @@ function addModel(name, url, label=name.replace(/\.glb$/i,"")) {
   invite.textContent=host.name;
   invite.setAttribute("aria-label",`${host.name}에게 문제 받기`);
   invite.onclick=()=>chooseHost(host);
-  entry.append(element,invite);
+  invite.type="button";
+  invite.className="model-name";
+  const trigger=document.createElement("button");
+  trigger.type="button";
+  trigger.className="model-trigger";
+  trigger.setAttribute("aria-label",`${label}와 문제 고르기`);
+  trigger.onclick=()=>chooseHost(host);
+  trigger.append(element);
+  entry.append(trigger,invite);
   modelURLs.set(name,{url,entry});
   const following=[...modelURLs.values()][[...modelURLs.keys()].indexOf(name)+1];
   el("models").insertBefore(entry,following?.entry||null);
@@ -1802,6 +1843,7 @@ const defaultModels = [
     for(const [name,label] of defaultModels) {
       if(!modelURLs.has(name)) addModel(name,new URL(name,document.baseURI).href,label);
     }
+    if(!el("lobby").hidden) greetStudyRoom("하치와레");
     const files=(await sourceStore("readonly",store=>store.getAll())).filter(file=>/\.glb$/i.test(file.name));
     for(const file of files) addModel(file.name,URL.createObjectURL(file));
   } catch {}
