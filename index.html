@@ -207,13 +207,17 @@ box-shadow:inset 1px -2px 2px #fff9,0 3px 4px #392c411a;
 #huntNotes li,#huntMissed li{margin-bottom:7px}
 .hunt-meter{margin:12px 0 8px}
 #huntClock{font-variant-numeric:tabular-nums}
-.hunt-arena{display:flex;align-items:center;gap:6px;min-height:124px;margin-bottom:12px;padding:8px;border:2px solid #57405f;background:repeating-linear-gradient(0deg,#392e49 0 15px,#433651 15px 17px)}
-#huntUsagi{width:clamp(52px,15vw,112px);aspect-ratio:1;flex:none;pointer-events:none}
-#huntLane{flex:1;min-width:0;overflow:hidden;padding:4px}
-.hunt-target{position:relative;width:fit-content;max-width:100%;padding:9px 12px;background:#fff0c4;color:#38233a;border:2px solid #e5be69;font-weight:bold;overflow-wrap:anywhere;animation:hunt-fly var(--hunt-flight) linear both}
-@keyframes hunt-fly{from{transform:translateX(min(40%,100px))}to{transform:translateX(0)}}
-.hunt-target.is-still{animation:none}
-@media(prefers-reduced-motion:reduce){.hunt-target{animation:none}}
+ .hunt-arena{display:flex;align-items:flex-end;gap:12px;min-height:168px;margin-bottom:12px;padding:10px;border:2px solid #57405f;overflow:hidden;background:linear-gradient(#413650 0 54%,transparent 54%),repeating-linear-gradient(0deg,#392e49 0 15px,#493b57 15px 17px)}
+#huntUsagi,#huntHachi{width:clamp(56px,15vw,110px);aspect-ratio:1;flex:none;pointer-events:none}
+#huntTraveler{flex:1;min-width:0;display:flex;align-items:flex-start;flex-direction:column}
+#huntLane{max-width:100%}
+.hunt-target{width:fit-content;max-width:100%;margin:0;color:#38233a;font-weight:bold;overflow-wrap:anywhere}
+#huntTraveler.is-approaching{animation:hunt-fly var(--hunt-flight) steps(22,end) both}
+#huntTraveler.is-still{animation-play-state:paused}
+#huntUsagi.hunt-cheer{animation:hunt-hop 440ms steps(6,end)}
+@keyframes hunt-fly{from{transform:translateX(clamp(14px,12vw,110px))}to{transform:translateX(0)}}
+@keyframes hunt-hop{50%{transform:translateY(-18px) rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){#huntTraveler.is-approaching,#huntUsagi.hunt-cheer{animation:none}}
 .hunt-answer-row input{flex:1 1 150px;width:auto}
 #huntForm label{margin-bottom:5px}
 #huntFeedback{min-height:1.5em;margin:8px 0;white-space:pre-line}
@@ -401,7 +405,10 @@ box-shadow:inset 1px -2px 2px #fff9,0 3px 4px #392c411a;
     </div>
     <div class="hunt-arena">
       <model-viewer id="huntUsagi" alt="우사기" interaction-prompt="none"></model-viewer>
-      <div id="huntLane" aria-live="polite"></div>
+      <div id="huntTraveler">
+        <div id="huntLane" aria-live="polite"></div>
+        <model-viewer id="huntHachi" alt="하치와레" interaction-prompt="none"></model-viewer>
+      </div>
     </div>
     <form id="huntForm">
       <label for="huntInput">답 입력</label>
@@ -4855,6 +4862,533 @@ const conceptHuntCourses = [
         ]
       }
     ]
+  },
+  {
+    "title": "환경생물학",
+    "chapters": [
+      {
+        "title": "멸종과 HIPPCO",
+        "cards": [
+          {
+            "answer": "지역절멸",
+            "clue": "한 지역에서는 사라졌지만 다른 곳에선 계속 번식해. 어떤 상태일까?",
+            "note": "사라졌는지 확인하는 공간 범위가 핵심이야.",
+            "aliases": [
+              "지역적 멸종",
+              "국지적 멸종",
+              "국지절멸"
+            ]
+          },
+          {
+            "answer": "야생절멸",
+            "clue": "야생에서는 사라지고 식물원이나 사육 시설에만 남았어.",
+            "note": "전 세계에서 완전히 사라진 상태와 구별해.",
+            "aliases": [
+              "야생 멸종",
+              "EW"
+            ]
+          },
+          {
+            "answer": "기능적 멸종",
+            "clue": "개체는 남아 있지만 먹이망에서 하던 역할을 거의 못 해.",
+            "note": "개체의 존재와 생태적 기능은 따로 봐.",
+            "aliases": [
+              "생태적 멸종",
+              "생태적 절멸"
+            ]
+          },
+          {
+            "answer": "HIPPCO",
+            "clue": "서식지 손실·외래종·인구와 자원 사용·오염·기후변화·남획을 묶는 약어는?",
+            "note": "두 P는 인구·자원 압력과 오염이야.",
+            "aliases": []
+          },
+          {
+            "answer": "고유종",
+            "clue": "다른 곳에는 없고 특정 지역에만 자연적으로 분포하는 종이야.",
+            "note": "고유는 공간 범위, 희귀는 얼마나 드문지에 관한 말이야.",
+            "aliases": [
+              "토착 고유종"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "분포와 섬 생물지리",
+        "cards": [
+          {
+            "answer": "집괴분포",
+            "clue": "습한 웅덩이 몇 군데에만 식물이 뭉쳐 자라.",
+            "note": "자원이나 적합한 장소가 뭉쳐 있으면 개체도 모일 수 있어.",
+            "aliases": [
+              "집중분포",
+              "군집분포",
+              "응집분포",
+              "집단분포"
+            ]
+          },
+          {
+            "answer": "균일분포",
+            "clue": "텃세가 강해서 둥지가 거의 일정한 간격으로 배열돼.",
+            "note": "개체 사이 상호작용으로 일정한 간격이 만들어질 수 있어.",
+            "aliases": [
+              "균등분포",
+              "규칙분포"
+            ]
+          },
+          {
+            "answer": "무작위분포",
+            "clue": "무리도 일정한 간격도 없는 공간 분포야.",
+            "note": "균질한 환경에서 개체 사이 상호작용이 약할 때 나타날 수 있어.",
+            "aliases": [
+              "임의분포"
+            ]
+          },
+          {
+            "answer": "이입률",
+            "clue": "같은 크기의 섬 두 곳 중 본토와 가까운 섬에서 보통 높은 것은?",
+            "note": "가까우면 본토에서 찾아오는 개체가 도달하기 쉬워.",
+            "aliases": [
+              "이입 속도",
+              "이주율"
+            ]
+          },
+          {
+            "answer": "평형 종수",
+            "clue": "이입률과 절멸률이 같아질 때의 종 수는?",
+            "note": "종 수가 같아도 새 종이 들어오고 기존 종이 사라질 수 있어.",
+            "aliases": [
+              "평형종수",
+              "평형 종 수"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "외래종과 먹이망",
+        "cards": [
+          {
+            "answer": "선박평형수",
+            "clue": "출항지에서 채워 운항을 안정시키고 입항지에서 배출하는 물이야.",
+            "note": "취수할 때 함께 들어온 알과 유생이 다른 항구로 이동할 수 있어.",
+            "aliases": [
+              "평형수"
+            ]
+          },
+          {
+            "answer": "의도적 도입",
+            "clue": "토양 침식을 줄일 목적으로 칡을 해외에 들여왔어.",
+            "note": "들여올 목적이 있었는지가 기준이야.",
+            "aliases": [
+              "의도적 유입"
+            ]
+          },
+          {
+            "answer": "10의 법칙",
+            "clue": "외래종 도입에서 출현·정착·침입으로 넘어갈 때 대략 각 단계에서 10%가 남는다는 경험칙은?",
+            "note": "단계가 하나 늘 때마다 0.1을 한 번 더 곱해.",
+            "aliases": [
+              "십의 법칙",
+              "tens rule"
+            ]
+          },
+          {
+            "answer": "생물축적",
+            "clue": "한 물고기의 체내 오염물 농도가 시간이 지나면서 올라갔어.",
+            "note": "한 개체 안에서의 시간 변화야.",
+            "aliases": [
+              "체내 축적"
+            ]
+          },
+          {
+            "answer": "생물농축",
+            "clue": "플랑크톤에서 작은 물고기, 큰 포식어로 갈수록 오염물 농도가 높아져.",
+            "note": "먹이망의 영양단계를 기준으로 비교해.",
+            "aliases": [
+              "영양단계 농축",
+              "biomagnification"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "협약과 보전",
+        "cards": [
+          {
+            "answer": "CITES",
+            "clue": "멸종위기 야생동식물의 국제 거래를 규제하는 협약은?",
+            "note": "막는 대상은 국경을 넘는 거래이고, 해당 종의 등재와 허가 여부를 봐.",
+            "aliases": [
+              "멸종위기 야생동식물 국제거래 협약"
+            ]
+          },
+          {
+            "answer": "CBD",
+            "clue": "생물다양성 보전, 지속가능한 이용, 이익 공유를 다루는 협약은?",
+            "note": "거래 규제보다 넓은 보전과 이용 목표를 다뤄.",
+            "aliases": [
+              "생물다양성협약"
+            ]
+          },
+          {
+            "answer": "람사르협약",
+            "clue": "갯벌과 물새 서식지 같은 습지의 보전과 현명한 이용을 다뤄.",
+            "note": "‘습지’가 가장 직접적인 단서야.",
+            "aliases": [
+              "람사르",
+              "Ramsar"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "산림과 가장자리",
+        "cards": [
+          {
+            "answer": "지중화재",
+            "clue": "겉으로 보이는 불길 아래 흙 속 유기물층이 타고 있어.",
+            "note": "무엇이 타는지 봐. 토양 속 유기물이면 지중화재야.",
+            "aliases": [
+              "지중화",
+              "땅속 화재"
+            ]
+          },
+          {
+            "answer": "지표화재",
+            "clue": "마른 풀과 낙엽이 지면을 따라 타고 있어.",
+            "note": "땅 표면의 연료가 타는 경우야.",
+            "aliases": [
+              "지표화"
+            ]
+          },
+          {
+            "answer": "수관화재",
+            "clue": "불이 나무 꼭대기의 가지와 잎을 타고 번져.",
+            "note": "나무의 위쪽 가지와 잎을 수관이라고 해.",
+            "aliases": [
+              "수관화"
+            ]
+          },
+          {
+            "answer": "이차천이",
+            "clue": "산불이 난 뒤 기존 토양이 남은 곳에서 군집이 다시 형성돼.",
+            "note": "토양이 남아 있으면 발아나 재맹아로 회복할 수 있어.",
+            "aliases": [
+              "2차 천이"
+            ]
+          },
+          {
+            "answer": "가장자리 효과",
+            "clue": "숲과 농경지 경계에서 빛·바람이 달라지고 종 구성도 변해.",
+            "note": "전이대 자체인 에코톤과 경계가 일으키는 영향을 구분해.",
+            "aliases": [
+              "edge effect"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "농업과 해충",
+        "cards": [
+          {
+            "answer": "윤작",
+            "clue": "같은 밭에 다른 작물을 번갈아 심어 한 해충의 생활사를 끊어.",
+            "note": "해충이 한 종류 기주에 많이 의존할수록 효과가 클 수 있어.",
+            "aliases": [
+              "돌려짓기"
+            ]
+          },
+          {
+            "answer": "단일재배",
+            "clue": "넓은 지역에서 같은 작물을 계속 재배해 해충에게 기주가 계속 공급돼.",
+            "note": "윤작이 줄면 기주가 없는 기간도 줄어들 수 있어.",
+            "aliases": [
+              "단작"
+            ]
+          },
+          {
+            "answer": "밀고 당기기 전략",
+            "clue": "기피식물로 밀어내고 유인식물로 다른 곳에 끌어들여.",
+            "note": "유인 구역에서 증식한 해충이 다시 퍼지지 않게 관리해.",
+            "aliases": [
+              "밀고 당기는 전략",
+              "push-pull",
+              "푸시풀"
+            ]
+          },
+          {
+            "answer": "통합 해충 관리",
+            "clue": "예찰·윤작·천적 활용에 필요할 때만 약제를 조합해.",
+            "note": "경제적으로 받아들일 수 있는 수준으로 피해를 관리하는 것이 목표야.",
+            "aliases": [
+              "IPM",
+              "종합적 해충 관리",
+              "종합적 병해충 관리"
+            ]
+          },
+          {
+            "answer": "경제적 피해수준",
+            "clue": "예상 피해액과 방제 비용이 같아지는 해충 밀도는?",
+            "note": "방제수준은 여기 도달하기 전에 행동하도록 더 낮게 잡아.",
+            "aliases": [
+              "경제적 피해 한계"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "title": "식물보전학",
+    "chapters": [
+      {
+        "title": "멸종과 취약성",
+        "cards": [
+          {
+            "answer": "고유종",
+            "clue": "전 세계에서 특정 지역에만 자연적으로 분포하는 종은?",
+            "note": "해당 지역에서의 감소가 세계 개체군 감소에 직접 반영될 수 있어.",
+            "aliases": []
+          },
+          {
+            "answer": "야생절멸",
+            "clue": "재배·사육 상태에는 남았지만 야생 개체군은 사라진 상태야.",
+            "note": "적색목록 약어는 EW야.",
+            "aliases": [
+              "야생 멸종",
+              "EW"
+            ]
+          },
+          {
+            "answer": "기능적 멸종",
+            "clue": "종은 살아 있지만 개체 수가 너무 적어 원래 맡던 역할을 못 해.",
+            "note": "먹이망의 역할을 기준으로 판단해.",
+            "aliases": [
+              "생태적 멸종"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "개체군과 적색목록",
+        "cards": [
+          {
+            "answer": "유효 개체군 크기",
+            "clue": "전체 개체 수와 달리 다음 세대의 유전자 구성에 실질적으로 기여하는 규모는?",
+            "note": "일부 개체에 번식이 몰리면 실제 개체 수보다 작을 수 있어.",
+            "aliases": [
+              "Ne",
+              "유효집단크기"
+            ]
+          },
+          {
+            "answer": "가입",
+            "clue": "유묘가 자라 개체군에 새 세대가 보충되는 과정이야.",
+            "note": "장수 성체가 많아도 새 개체 보충이 부족하면 장기적으로 감소할 수 있어.",
+            "aliases": [
+              "신규 가입",
+              "모집",
+              "recruitment"
+            ]
+          },
+          {
+            "answer": "영양번식",
+            "clue": "한 유전형에서 뻗은 뿌리나 줄기가 새로운 개체처럼 많아지는 번식이야.",
+            "note": "줄기 수와 유전적으로 다른 개체 수를 구별해.",
+            "aliases": [
+              "무성번식",
+              "영양 번식"
+            ]
+          },
+          {
+            "answer": "기준 A",
+            "clue": "적색목록에서 일정 기간에 개체군이 얼마나 급격히 감소했는지 보는 기준은?",
+            "note": "현재 몇 마리가 있는지만 보는 기준과는 달라.",
+            "aliases": [
+              "A",
+              "개체군 감소율",
+              "감소율"
+            ]
+          },
+          {
+            "answer": "기준 E",
+            "clue": "적색목록에서 모델로 추정한 야생 절멸 확률을 보는 기준은?",
+            "note": "지리적 분포나 단순 개체 수와 구분해.",
+            "aliases": [
+              "E",
+              "정량적 멸종 확률",
+              "정량적 절멸 확률"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "보전 전략과 대리종",
+        "cards": [
+          {
+            "answer": "우산종",
+            "clue": "행동권이 큰 곰의 숲을 보호했더니 그 안의 여러 종이 함께 보호돼.",
+            "note": "보호 범위가 다른 종의 서식지도 덮어 주는 역할이야.",
+            "aliases": [
+              "umbrella species"
+            ]
+          },
+          {
+            "answer": "지표종",
+            "clue": "환경이 변하면 민감하게 반응해서 상태를 알려 주는 종이야.",
+            "note": "다른 종을 함께 보호하는 역할과 구별해.",
+            "aliases": [
+              "indicator species"
+            ]
+          },
+          {
+            "answer": "핵심종",
+            "clue": "개체 수나 생물량에 비해 군집과 먹이망에 미치는 영향이 유난히 큰 종은?",
+            "note": "이 종이 줄면 군집의 구조가 연쇄적으로 변할 수 있어.",
+            "aliases": [
+              "keystone species"
+            ]
+          },
+          {
+            "answer": "현지 외 보전",
+            "clue": "원래 서식지 밖의 종자은행에 종자를 보관하는 보전 방식은?",
+            "note": "채집지와 계통을 기록해 복원에 이용할 수 있어.",
+            "aliases": [
+              "현지외보전",
+              "ex situ"
+            ]
+          },
+          {
+            "answer": "거친 필터",
+            "clue": "특정 종을 하나씩 관리하기보다 서식지 전체를 보호하는 접근은?",
+            "note": "그 안에서도 계속 감소하는 종은 미세 필터로 따로 관리할 수 있어.",
+            "aliases": [
+              "조립질 필터",
+              "coarse filter"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "보호구역 설계",
+        "cards": [
+          {
+            "answer": "대표성",
+            "clue": "새 보호구역이 기존에 부족했던 습지 유형과 희귀종을 얼마나 포함하는지 보는 원칙은?",
+            "note": "우선 보전하려는 대상이 실제로 들어 있는지 봐.",
+            "aliases": [
+              "대표성 확보"
+            ]
+          },
+          {
+            "answer": "반복성",
+            "clue": "태풍 영향권이 다른 여러 구역에 같은 종을 나눠 보호해.",
+            "note": "한 번의 교란으로 모두 사라지는 위험을 분산해.",
+            "aliases": [
+              "반복",
+              "replication"
+            ]
+          },
+          {
+            "answer": "적정성",
+            "clue": "보호구역이 목표 개체군을 오랫동안 유지할 만큼 충분한가를 보는 기준은?",
+            "note": "지도에서 발견 지점 하나를 기록하는 것보다 면적·개체군 추세가 중요해.",
+            "aliases": [
+              "adequacy"
+            ]
+          },
+          {
+            "answer": "회복력",
+            "clue": "큰 피해를 입은 개체군이 시간이 지나 다시 회복하는 능력은?",
+            "note": "교란 직후 얼마나 버티는지는 저항성이야.",
+            "aliases": [
+              "resilience"
+            ]
+          },
+          {
+            "answer": "SLOSS",
+            "clue": "총면적이 같을 때 큰 보호구역 하나와 작은 구역 여러 곳 중 어느 쪽이 유리한지 묻는 논쟁은?",
+            "note": "넓은 내부가 필요한 종과 여러 서식지 유형을 대표할 필요성을 함께 봐.",
+            "aliases": []
+          }
+        ]
+      },
+      {
+        "title": "연결성과 보호구역 관리",
+        "cards": [
+          {
+            "answer": "구조적 연결성",
+            "clue": "지도에 두 서식지 조각이 물리적으로 이어 있는지가 기준이야.",
+            "note": "이어 보여도 목표종이 실제 이동하는지 따로 확인해.",
+            "aliases": [
+              "구조적 연결"
+            ]
+          },
+          {
+            "answer": "기능적 연결성",
+            "clue": "지도에서 가까운지보다 목표종이 조각 사이를 실제로 이동하는지를 봐.",
+            "note": "유전자 교류까지 보려면 이동 이후 번식의 근거가 추가로 필요해.",
+            "aliases": [
+              "기능적 연결"
+            ]
+          },
+          {
+            "answer": "완충구역",
+            "clue": "핵심구역과 인간 이용지역 사이에서 교란을 줄이는 곳은?",
+            "note": "이용을 관리해 소음과 출입의 영향을 줄이는 역할이야.",
+            "aliases": [
+              "완충지대"
+            ]
+          },
+          {
+            "answer": "적응적 관리",
+            "clue": "유묘를 모니터링하고 기준보다 줄면 조치를 취한 뒤 다시 효과를 확인해.",
+            "note": "관리·관찰·수정을 반복하는 방식이야.",
+            "aliases": [
+              "adaptive management",
+              "적응관리"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "대체 서식지와 지역사회",
+        "cards": [
+          {
+            "answer": "대체 서식지",
+            "clue": "개발로 사라질 서식지 대신 목표종이 정착할 수 있도록 마련한 장소는?",
+            "note": "겉모양뿐 아니라 수분·토양·빛·공생 생물과 장기 생존을 봐.",
+            "aliases": []
+          },
+          {
+            "answer": "자연공존지역",
+            "clue": "보호구역 밖이지만 장기적이고 효과적인 현지 보전 성과가 입증된 지역이야.",
+            "note": "경계, 관리 주체, 위협 관리, 장기 보전 효과를 확인해.",
+            "aliases": [
+              "OECM"
+            ]
+          },
+          {
+            "answer": "생계형 밀렵",
+            "clue": "잠비아에서 농산물을 시장과 연결해 소득을 안정시키면 줄어들 수 있는 행동이야.",
+            "note": "소득과 함께 밀렵 빈도 및 개체군 변화도 관찰해.",
+            "aliases": [
+              "밀렵",
+              "불법 사냥"
+            ]
+          },
+          {
+            "answer": "재분포",
+            "clue": "간척 뒤 원래 갯벌의 물새가 줄었지만 주변 기착지의 관찰 수가 늘었어.",
+            "note": "관찰 수 감소가 반드시 사망을 뜻하지 않아. 표지와 이동 경로를 살펴봐.",
+            "aliases": [
+              "이동",
+              "분포 이동"
+            ]
+          }
+        ]
+      }
+    ]
   }
 ];
 const huntDialog=el("conceptHunt");
@@ -4920,10 +5454,16 @@ function nextHuntTarget() {
   huntRound.settled=false;
   const seconds=wave===0?22:30;
   const enemy=document.createElement("div");
-  enemy.className="hunt-target";
+  enemy.className="hunt-target pixel-bubble";
   enemy.style.setProperty("--hunt-flight",seconds+"s");
   enemy.textContent=wave===0?target.answer:target.clue;
   el("huntLane").replaceChildren(enemy);
+  const traveler=el("huntTraveler");
+  traveler.style.setProperty("--hunt-flight",seconds+"s");
+  traveler.classList.remove("is-still","is-approaching");
+  void traveler.offsetWidth;
+  traveler.classList.add("is-approaching");
+  el("huntUsagi").classList.remove("hunt-cheer");
   el("huntPhase").textContent=["1단계 · 보고 치기","2단계 · 단서 보고 맞히기","마지막 · 놓친 개념"][wave];
   huntRound.number++;
   el("huntCount").textContent=`${huntRound.number}번째 · 이 단계 ${huntRound.queue.length}개 남음`;
@@ -4945,7 +5485,8 @@ function settleHuntTarget(correct) {
     if(correct) missed.delete(target);
     else missed.add(target);
   }
-  el("huntLane").firstElementChild?.classList.add("is-still");
+  el("huntTraveler").classList.add("is-still");
+  if(correct) el("huntUsagi").classList.add("hunt-cheer");
   el("huntForm").hidden=true;
   el("huntFeedback").textContent=`${correct?"우라! 토벌 성공!":"놓쳤다! 정답은 "+target.answer+"."}\n${target.note}`;
   el("huntNext").hidden=false;
@@ -4957,6 +5498,7 @@ function startConceptHunt() {
   previousHuntStart.set(cards,queue[0]);
   huntRound={cards,queue,missed:new Set(),wave:0,number:0};
   el("huntUsagi").src=new URL("assets/models/usagi.glb",document.baseURI).href;
+  el("huntHachi").src=new URL("assets/models/hachiware.glb",document.baseURI).href;
   loadModelViewer().catch(()=>{});
   showHuntPage("huntRun");
   nextHuntTarget();
@@ -4979,6 +5521,7 @@ huntDialog.addEventListener("close",()=>{
   clearHuntTimer();
   huntRound=null;
   el("huntUsagi").removeAttribute("src");
+  el("huntHachi").removeAttribute("src");
   el("huntOpen").focus();
 });
 el("huntStart").onclick=startConceptHunt;
