@@ -597,7 +597,7 @@ function fillGroupSelect(select, includeAll, value) {
   }
   select.value=options.some(([id])=>id===value)?value:(includeAll?"all":"");
 }
-let examPracticeExpanded=false;
+const expandedExamDeckGroups=new Map();
 function renderDesks() {
   const importGroup=el("importGroup");
   fillGroupSelect(importGroup,false,importGroup.value);
@@ -607,23 +607,32 @@ function renderDesks() {
   const grid = el("desks");
   grid.replaceChildren();
   const visibleDecks=visibleStudyDecks();
-  const practice=visibleDecks.filter(deck=>deck.source==="환경생물학 실전 연습");
-  let practiceGrid;
-  if(practice.length) {
+  const isPractice=deck=>deck.source==="환경생물학 실전 연습";
+  const isBank=(deck,bank)=>deck.group===bank.id ||
+    studyGroups.some(group=>group.id===deck.group&&group.name===bank.name);
+  const sections=[
+    ["환경생물학 · 출제 포인트",visibleDecks.filter(isPractice)],
+    [environmentBank.name,visibleDecks.filter(deck=>!isPractice(deck)&&isBank(deck,environmentBank))],
+    [plantBank.name,visibleDecks.filter(deck=>!isPractice(deck)&&isBank(deck,plantBank))]
+  ];
+  const deckContainers=new Map();
+  for(const [title,members] of sections) {
+    if(!members.length) continue;
     const section=document.createElement("details");
     section.className="exam-deck-group";
-    section.open=examPracticeExpanded;
-    section.ontoggle=()=>{if(section.isConnected) examPracticeExpanded=section.open;};
+    section.open=expandedExamDeckGroups.get(title)??false;
+    section.ontoggle=()=>{if(section.isConnected) expandedExamDeckGroups.set(title,section.open);};
     const heading=document.createElement("summary");
-    heading.textContent="환경생물학 · 출제 포인트";
+    heading.textContent=title+" ";
     const progress=document.createElement("small");
-    const completed=practice.reduce((sum,deck)=>sum+deck.mastered.length,0);
-    const total=practice.reduce((sum,deck)=>sum+deck.cards.length,0);
-    progress.textContent=`${completed}/${total} 완료 · ${practice.length}개 주제`;
+    const completed=members.reduce((sum,deck)=>sum+deck.mastered.length,0);
+    const total=members.reduce((sum,deck)=>sum+deck.cards.length,0);
+    progress.textContent=`${completed}/${total} 완료 · ${members.length}개 주제`;
     heading.append(progress);
-    practiceGrid=document.createElement("div");
-    practiceGrid.className="deskgrid";
-    section.append(heading,practiceGrid);
+    const subgrid=document.createElement("div");
+    subgrid.className="deskgrid";
+    for(const deck of members) deckContainers.set(deck,subgrid);
+    section.append(heading,subgrid);
     grid.append(section);
   }
   for(const deck of visibleDecks) {
@@ -634,10 +643,9 @@ function renderDesks() {
     drawDesk(canvas,done);
     button.className=done?"desk done":"desk";
     const title=document.createElement("strong"), detail=document.createElement("small");
-    const isPractice=deck.source==="환경생물학 실전 연습";
-    title.textContent=isPractice?deck.title.replace(/^(출제 포인트|자료 응용) · /,""):deck.title;
+    title.textContent=isPractice(deck)?deck.title.replace(/^(출제 포인트|자료 응용) · /,""):deck.title;
     const group=studyGroups.find(group=>group.id===deck.group);
-    detail.textContent=isPractice?`${count} / ${deck.cards.length} 완료`:`${count} / ${deck.cards.length} 완료 · ${groupFilter==="all" && group?group.name:deck.source}`;
+    detail.textContent=deckContainers.has(deck)?`${count} / ${deck.cards.length} 완료`:`${count} / ${deck.cards.length} 완료 · ${groupFilter==="all" && group?group.name:deck.source}`;
     button.append(canvas,title,detail);
     button.onclick=()=>start(deck);
     const entry=document.createElement("div"), remove=document.createElement("button");
@@ -653,7 +661,7 @@ function renderDesks() {
     move.onclick=()=>openGroupDialog(deck);
     actions.append(move,remove);
     entry.append(button,actions);
-    (isPractice?practiceGrid:grid).append(entry);
+    (deckContainers.get(deck)||grid).append(entry);
   }
 }
 function deleteDesk(deck) {
