@@ -44,7 +44,28 @@ $("tPractice").onclick=()=>{t.close();openPractice()};
 const b=(label,fn)=>{const x=document.createElement("button");x.type="button";x.textContent=label;x.onclick=fn;return x};
 $("npcForm").querySelector(".row").prepend(b("수업 듣기",()=>{const h=selectedHost;$("npcDialog").close();openTeacher(h)}));
 const shortcuts=$("plantExam").parentElement;shortcuts.append(b("📖 수업 듣기",()=>openTeacher()),b("식물보전학 · 난이도별 실전",openPractice));
-const grouped=new Map();for(const q of bank){const title="기출 응용 · "+q.level+" · "+q.topic;if(!grouped.has(title))grouped.set(title,[]);grouped.get(title).push(["self",q.question,q.answer+" — "+q.explanation])}
+// Consolidate generated practice decks by difficulty, retaining mastered question indices.
+const grouped=new Map(["하","중","상"].map(level=>["기출 응용 · "+level,[]]));
+for(const q of bank)grouped.get("기출 응용 · "+q.level).push(["self",q.question,q.answer+" — "+q.explanation]);
 plantBank.units.push(...[...grouped].map(([title,entries])=>[title,"식물보전학 기말",entries]));
+let migrated=false;
+for(const [title,entries] of grouped){
+  const matching=decks.filter(d=>d.source==="식물보전학 기말" && (d.title===title||d.title.startsWith(title+" · ")));
+  const byGroup=new Map();
+  for(const d of matching){const g=d.group||"";if(!byGroup.has(g))byGroup.set(g,[]);byGroup.get(g).push(d)}
+  for(const [group,oldDecks] of byGroup){
+    if(!oldDecks.some(d=>d.title!==title)&&oldDecks.length===1)continue;
+    const cards=[],indices=new Map(),completed=new Set();
+    for(const d of oldDecks){
+      const done=new Set(d.mastered||[]);
+      d.cards.forEach((card,i)=>{const key=card.question;if(!indices.has(key)){indices.set(key,cards.length);cards.push(card)}if(done.has(i))completed.add(indices.get(key))});
+    }
+    const first=Math.min(...oldDecks.map(d=>decks.indexOf(d)));
+    decks=decks.filter(d=>!oldDecks.includes(d));
+    decks.splice(first,0,{...oldDecks[0],title,group,cards,mastered:[...completed].sort((a,b)=>a-b)});
+    migrated=true;
+  }
+}
+if(migrated){save();renderDesks()}
 fastChoices.plant.push(...bank.filter(q=>q.options).map(q=>({question:q.question,answer:q.answer,options:q.options,explanation:q.explanation,guide:q.guide})));
 })();
