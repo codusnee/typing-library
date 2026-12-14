@@ -123,6 +123,39 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 #groupDialog::backdrop{background:#2d213b66;backdrop-filter:blur(3px)}
 .question-fields{min-width:0;margin:8px 0 12px;padding:0;border:0}
 .question-fields select{font:inherit;color:inherit;background:#fffafa;border:1px solid var(--line);border-radius:4px;padding:5px}
+
+.blitz-button{display:inline-flex;align-items:center;gap:6px;border:1px solid #dfb666;border-radius:8px;background:#fff0c8;color:#6a3c25;font-weight:bold}
+.shortcuts .blitz-button{padding:6px 10px}
+.blitz-button svg{width:18px;height:18px;color:#975514}
+#blitzSetup{width:min(460px,92vw);color:var(--ink);border:1px solid white;border-radius:13px;padding:22px;background:#fff8fc}
+#blitzSetup::backdrop{background:#31223d80;backdrop-filter:blur(3px)}
+#blitzSetup select{display:block;margin-top:5px;padding:7px;color:inherit;background:#fffafc;border:1px solid var(--line);border-radius:5px;font:inherit}
+#blitzSetup fieldset{margin:0 0 14px;padding:8px 12px;border:1px solid var(--line);border-radius:6px}
+#blitzSetup fieldset label{margin:4px 0}
+#blitzSetup input[type=radio]{display:inline;width:auto;margin:0 6px 0 0;accent-color:#9e4263}
+#blitzPlay{max-width:770px;margin:34px auto;padding:clamp(18px,5vw,38px)}
+.fast-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.fast-heading h2{margin:0}
+#fastTime{font:600 25px/1.2 monospace;color:#693e5e}
+#fastTime.urgent{color:#a02b48}
+.fast-kani{display:flex;align-items:center;gap:12px;margin:12px 0}
+#blitzKani{width:87px;height:87px;flex:none}
+.fast-kani .speech{flex:1}
+#fastQuestion{font-size:clamp(18px,3vw,25px);margin:0 0 8px}
+#fastChoices{display:grid;gap:6px;margin-bottom:12px}
+#fastChoices button{text-align:left;border:1px solid var(--line);border-radius:6px;background:#fffafd}
+#fastChoices button:hover{background:#f7e3ed}
+#fastChoices button:disabled{opacity:1;cursor:default}
+#fastChoices button.fast-correct{background:#e4f4e9;color:#205a3d}
+#fastChoices button.fast-wrong{background:#fbe4ec;color:#862947}
+#fastFeedback{margin:12px 0;white-space:pre-line}
+#fastMissed li{margin-bottom:10px}
+.accuracy{border-top:1px solid var(--line);margin-top:20px;padding-top:9px}
+.accuracy summary{cursor:pointer;color:var(--pink)}
+.accuracy canvas{display:block;width:100%;height:auto;max-width:640px}
+.accuracy-key{font-size:14px;margin-bottom:0}
+.accuracy-key .correct,.accuracy-key .wrong{padding-right:16px}
+
 </style>
 <main>
 
@@ -152,7 +185,7 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 <div id="manualFields"></div>
 <button class="primary">문제 추가</button>
 </form>
-<div class="row shortcuts"><button id="demo">예제 플레이</button><button id="exam">환경생물학 기말 예상문제</button><button id="plantExam">식물보전학 기말 예상문제</button></div>
+<div class="row shortcuts"><button type="button" id="openBlitz" class="blitz-button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M13.1 1 3.7 13.7h7l-1.1 9.2 10.7-13h-7.4L13.1 1Z"/></svg>시험 직전</button><button id="demo">예제 플레이</button><button id="exam">환경생물학 기말 예상문제</button><button id="plantExam">식물보전학 기말 예상문제</button></div>
 <p id="importStatus" class="status" role="status"></p>
 </div>
 <div class="panel room-panel">
@@ -196,7 +229,63 @@ background:repeating-linear-gradient(0deg,transparent 0 16px,#413245 16px 17px),
 </form>
 <p id="feedback" class="feedback status" aria-live="polite"></p>
 <div class="row"><button id="again" hidden>다시 연습</button><button id="knew" hidden>맞혔어요</button><button id="next" class="primary" hidden>다음 문제</button></div>
+<details class="accuracy">
+  <summary>정답률·오답률 추이</summary>
+  <p id="playAccuracySummary" class="muted"></p>
+  <p class="accuracy-key"><span class="correct">실선 정답률</span><span class="wrong">점선 오답률</span></p>
+  <canvas id="playAccuracyChart" width="960" height="280" role="img"></canvas>
+</details>
 </section>
+
+<section id="blitzPlay" class="panel" hidden>
+  <div class="fast-heading">
+    <h2 id="fastTitle">시험 직전</h2>
+    <span id="fastTime" role="timer" aria-label="남은 시간">3:00</span>
+    <button type="button" id="fastExit">공부방으로</button>
+  </div>
+  <p id="fastPosition" class="muted"></p>
+  <div class="fast-kani">
+    <model-viewer id="blitzKani" aria-label="카니" alt="카니" interaction-prompt="none"></model-viewer>
+    <div class="speech"><p class="tag">카니</p><h3 id="fastQuestion" tabindex="-1"></h3></div>
+  </div>
+  <div id="fastChoices"></div>
+  <button type="button" class="primary" id="fastReveal">정답 보기 <small style="color:inherit">· 스페이스바</small></button>
+  <p id="fastFeedback" role="status" hidden></p>
+  <div id="fastGrade" class="row" hidden>
+    <button type="button" class="primary" id="fastRight">맞혔어</button>
+    <button type="button" id="fastWrong">헷갈렸어 / 틀렸어</button>
+  </div>
+  <button type="button" class="primary" id="fastNext" hidden>다음 문제</button>
+  <div id="fastResult" hidden>
+    <p id="fastScore"></p>
+    <div id="fastMistakes"><h3>시험 직전에 다시 볼 문제</h3><ul id="fastMissed"></ul></div>
+    <button type="button" class="primary" id="fastRestart">한 판 더</button>
+  </div>
+  <details class="accuracy">
+  <summary>정답률·오답률 추이</summary>
+  <p id="blitzAccuracySummary" class="muted"></p>
+  <p class="accuracy-key"><span class="correct">실선 정답률</span><span class="wrong">점선 오답률</span></p>
+  <canvas id="blitzAccuracyChart" width="960" height="280" role="img"></canvas>
+</details>
+</section>
+<dialog id="blitzSetup">
+  <form id="blitzForm">
+    <h2>⚡ 시험 직전</h2>
+    <p class="muted">과목당 3분, 카니가 무작위로 문제를 내요.</p>
+    <label>과목
+      <select name="course">
+        <option value="environment">환경생물학</option>
+        <option value="plant">식물보전학</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>풀이 방식</legend>
+      <label><input name="mode" type="radio" value="recall" checked> 머릿속으로 대답하기</label>
+      <label><input name="mode" type="radio" value="choice"> 5지선다형으로 풀기</label>
+    </fieldset>
+    <div class="row"><button class="primary">3분 시작</button><button type="button" id="closeBlitzSetup">닫기</button></div>
+  </form>
+</dialog>
 <dialog id="groupDialog">
 <form id="groupForm"><h2 id="groupDialogTitle"></h2>
 <label id="newGroupField">그룹 이름<input id="groupName" maxlength="50" placeholder="예: 환경생물학 3강"></label>
@@ -1763,7 +1852,9 @@ function start(deck,host={animal:"cat",name:animalNames.cat}) {
   active=deck;
   mastered=new Set(deck.mastered);
   if(mastered.size===deck.cards.length) mastered.clear();
-  queue=deck.cards.map((_,i)=>i).filter(i=>!mastered.has(i));
+  queue=shuffle(deck.cards.map((_,i)=>i).filter(i=>!mastered.has(i)),previousDeckStart.get(deck));
+  previousDeckStart.set(deck,queue[0]);
+  renderAccuracy();
   el("lobby").hidden=true;el("home").hidden=false;el("play").hidden=false;
   renderCard();
 }
@@ -1830,6 +1921,7 @@ function matches(typed,expected,kind) {
 }
 function review(correct, message) {
   outcome=correct;
+  if(correct!==null) recordAccuracy(correct);
   el("answer").readOnly=true;
   for(const name of ["submit","hint","skip"]) el(name).disabled=true;
   el("feedback").textContent=message;
@@ -1839,6 +1931,7 @@ function review(correct, message) {
   (correct===null?el("again"):el("next")).focus();
 }
 function advance(correct) {
+  if(outcome===null) recordAccuracy(correct);
   const index=queue.shift();
   if(correct) {
     mastered.add(index);
@@ -1866,6 +1959,535 @@ el("hint").onclick=()=>{
 el("next").onclick=()=>advance(outcome);
 el("again").onclick=()=>advance(false);
 el("knew").onclick=()=>advance(true);
+function shuffle(values, previousFirst) {
+  const result=values.slice();
+  for(let i=result.length-1;i>0;i--) {
+    const j=Math.floor(Math.random()*(i+1));
+    [result[i],result[j]]=[result[j],result[i]];
+  }
+  if(result.length>1 && result[0]===previousFirst) {
+    const j=1+Math.floor(Math.random()*(result.length-1));
+    [result[0],result[j]]=[result[j],result[0]];
+  }
+  return result;
+}
+const previousDeckStart=new WeakMap();
+const accuracyKey=storageKey+"-accuracy";
+let attempts=[];
+try {
+  const previous=JSON.parse(localStorage.getItem(accuracyKey)||"[]");
+  if(Array.isArray(previous)) attempts=previous.filter(item=>typeof item==="boolean").slice(-200);
+} catch {}
+function recordAccuracy(correct) {
+  attempts.push(correct);
+  if(attempts.length>200) attempts.shift();
+  try {localStorage.setItem(accuracyKey,JSON.stringify(attempts));} catch {}
+  renderAccuracy();
+}
+function renderAccuracy() {
+  const total=attempts.length;
+  let correct=0;
+  const series=attempts.map((value,index)=>{
+    correct+=Number(value);
+    return correct/(index+1);
+  });
+  const rate=total?Math.round(correct/total*100):0;
+  const summary=total?`정답률 ${rate}% · 오답률 ${100-rate}% · 최근 ${total}회`:"문제를 풀면 정답률과 오답률이 표시돼.";
+  for(const prefix of ["play","blitz"]) {
+    const canvas=el(prefix+"AccuracyChart"), ctx=canvas.getContext("2d");
+    el(prefix+"AccuracySummary").textContent=summary;
+    canvas.setAttribute("aria-label",summary);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const left=105,right=canvas.width-32,top=32,bottom=canvas.height-48;
+    ctx.font="26px sans-serif";ctx.fillStyle="#63576c";ctx.strokeStyle="#73537c38";ctx.lineWidth=2;
+    for(const tick of [0,50,100]) {
+      const y=bottom-(bottom-top)*tick/100;
+      ctx.fillText(tick+"%",14,y+8);
+      ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    }
+    if(!total) continue;
+    ctx.fillText("풀이 순서",right-112,canvas.height-10);
+    for(const [isCorrect,color] of [[true,"#26714d"],[false,"#aa375d"]]) {
+      ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=4;
+      ctx.setLineDash(isCorrect?[]:[9,6]);ctx.beginPath();
+      const points=series.map((value,index)=>[
+        left+(total===1?0:index/(total-1))*(right-left),
+        bottom-(isCorrect?value:1-value)*(bottom-top)
+      ]);
+      points.forEach(([x,y],index)=>index?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.stroke();ctx.setLineDash([]);
+      const [x,y]=points.at(-1);
+      ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+    }
+  }
+}
+const fastChoices={
+  "environment": [
+    {
+      "question": "분포가 좁은 종이 한 지역에서만 사라지고 다른 지역에는 살아 있다. 이 현상은?",
+      "answer": "지역절멸",
+      "options": [
+        "지역절멸",
+        "야생절멸",
+        "기능적 멸종",
+        "전 지구적 절멸",
+        "종분화"
+      ]
+    },
+    {
+      "question": "섬 생물지리에서 평형 종 수에 도달했을 때 일어나는 일은?",
+      "answer": "이입률과 절멸률이 같아도 종 교체는 계속된다.",
+      "options": [
+        "이입률과 절멸률이 같아도 종 교체는 계속된다.",
+        "이입과 절멸이 모두 멈춘다.",
+        "모든 섬의 종 조성이 같아진다.",
+        "절멸률이 항상 이입률보다 높다.",
+        "같은 종만 영구히 남는다."
+      ]
+    },
+    {
+      "question": "같은 면적의 정사각형 숲과 폭이 좁고 긴 숲을 비교할 때, 동일한 가장자리 영향 폭 아래 일반적으로 옳은 설명은?",
+      "answer": "정사각형 숲의 내부 면적이 더 크다.",
+      "options": [
+        "정사각형 숲의 내부 면적이 더 크다.",
+        "긴 숲의 둘레가 더 짧다.",
+        "긴 숲의 내부 면적이 더 크다.",
+        "두 숲의 내부 면적은 항상 같다.",
+        "내부 면적은 총면적만 알면 결정된다."
+      ]
+    },
+    {
+      "question": "한 변 600m인 정사각형 숲에서 가장자리 영향의 폭이 50m다. 내부 면적은?",
+      "answer": "25ha",
+      "options": [
+        "25ha",
+        "30.25ha",
+        "36ha",
+        "20ha",
+        "50ha"
+      ]
+    },
+    {
+      "question": "도입에서 야생 출현, 야생 출현에서 정착, 정착에서 침입까지 매 단계 10%가 남는다고 가정한다. 1만 종 중 침입종은?",
+      "answer": "10종",
+      "options": [
+        "10종",
+        "1종",
+        "100종",
+        "1,000종",
+        "5,000종"
+      ]
+    },
+    {
+      "question": "포식어 농도가 먹이 어류보다 높아지는 데 특히 중요한 물질 특성은?",
+      "answer": "몸에 오래 남고 먹이를 통해 전달된다.",
+      "options": [
+        "몸에 오래 남고 먹이를 통해 전달된다.",
+        "물에서 항상 즉시 분해된다.",
+        "흡수되는 즉시 배출된다.",
+        "먹이를 통해서는 전달되지 않는다.",
+        "먹이 단계가 높아질수록 흡수될 수 없다."
+      ]
+    },
+    {
+      "question": "같은 농약을 연속 살포한 뒤 저항성 비율이 증가하는 이유는?",
+      "answer": "저항성 개체가 더 많이 살아남아 번식한다.",
+      "options": [
+        "저항성 개체가 더 많이 살아남아 번식한다.",
+        "감수성 개체가 저항성 개체보다 많이 살아남는다.",
+        "농약이 개체군의 모든 유전적 차이를 없앤다.",
+        "남은 개체가 자손을 남기지 않는다.",
+        "저항성 형질의 유전이 완전히 중단된다."
+      ]
+    },
+    {
+      "question": "일부 토양과 뿌리가 남은 산불 피해지의 회복에 해당하는 용어는?",
+      "answer": "이차천이",
+      "options": [
+        "이차천이",
+        "일차천이",
+        "생물농축",
+        "환경수용력",
+        "서식지 단편화"
+      ]
+    },
+    {
+      "question": "통합 해충 관리에서 방제수준을 경제적 피해수준보다 보통 낮게 잡는 이유는?",
+      "answer": "피해액이 방제비에 도달하기 전에 대응할 시간을 확보한다.",
+      "options": [
+        "피해액이 방제비에 도달하기 전에 대응할 시간을 확보한다.",
+        "피해액이 방제비를 넘은 뒤에만 조치할 수 있다.",
+        "모든 해충을 처음 발견할 때 박멸해야 한다.",
+        "해충 밀도가 낮을수록 피해액이 늘기 때문이다.",
+        "경제적 피해수준은 방제 시기와 관계가 없다."
+      ]
+    },
+    {
+      "question": "산림이 토양 침식을 완화하는 경로는?",
+      "answer": "낙엽층이 빗방울 충격을 줄이고 뿌리가 토양을 붙잡는다.",
+      "options": [
+        "낙엽층이 빗방울 충격을 줄이고 뿌리가 토양을 붙잡는다.",
+        "수관이 빗방울을 항상 크게 만들어 충격을 높인다.",
+        "뿌리가 모든 물의 침투를 막는다.",
+        "낙엽층은 지표 유출 속도를 높이는 역할만 한다.",
+        "산림은 경사면의 물과 흙 이동에 영향을 주지 않는다."
+      ]
+    },
+    {
+      "question": "종의 국제 거래가 주요 위협일 때 관련이 가장 직접적인 협약은?",
+      "answer": "멸종위기 야생동식물 국제거래 협약",
+      "options": [
+        "멸종위기 야생동식물 국제거래 협약",
+        "생물다양성협약",
+        "기후변화협약",
+        "사막화방지협약",
+        "람사르협약"
+      ]
+    },
+    {
+      "question": "해충이 특정 작물에만 의존할 때 윤작이 효과적인 주된 이유는?",
+      "answer": "기주가 일정 기간 사라져 해충의 생활사가 끊긴다.",
+      "options": [
+        "기주가 일정 기간 사라져 해충의 생활사가 끊긴다.",
+        "같은 기주가 매년 더 넓게 공급된다.",
+        "작물 바깥의 모든 천적이 사라진다.",
+        "해충이 이용할 기주 종류를 늘린다.",
+        "해충의 살충제 노출을 반드시 높인다."
+      ]
+    },
+    {
+      "question": "장거리 이동 조류의 중간 기착지가 사라질 때 대표적인 영향은?",
+      "answer": "이동 중 에너지 보충과 휴식 기회가 줄어든다.",
+      "options": [
+        "이동 중 에너지 보충과 휴식 기회가 줄어든다.",
+        "번식지가 유지되면 이동 능력이 항상 그대로 유지된다.",
+        "이동 중 개체당 먹이 섭취량이 반드시 늘어난다.",
+        "더 많은 개체가 같은 시간에 번식지에 도착한다.",
+        "기착지가 줄면 이동 거리가 항상 짧아진다."
+      ]
+    },
+    {
+      "question": "해충을 주작물에서 밀어내고 유인 작물로 끌어들이는 조합은?",
+      "answer": "밀고 당기기 전략",
+      "options": [
+        "밀고 당기기 전략",
+        "같은 작물 연작",
+        "예찰 없는 일괄 살포",
+        "저항성 품종 단독 재배",
+        "농약 성분 교대 사용"
+      ]
+    }
+  ],
+  "plant": [
+    {
+      "question": "성체 수는 유지되는데 유묘가 거의 없을 때 가장 타당한 해석은?",
+      "answer": "장수 성체 때문에 신규 가입 실패가 가려질 수 있다.",
+      "options": [
+        "장수 성체 때문에 신규 가입 실패가 가려질 수 있다.",
+        "성체 수가 안정적이므로 미래 감소 위험도 없다.",
+        "영양번식이 없는 것이 입증됐다.",
+        "종자 발아율이 증가했음을 뜻한다.",
+        "유묘가 적을수록 모집률이 높다."
+      ]
+    },
+    {
+      "question": "줄기 수가 많은 영양번식 식물의 유전적 다양성을 평가하려면?",
+      "answer": "서로 다른 유전형의 수와 분포를 확인한다.",
+      "options": [
+        "서로 다른 유전형의 수와 분포를 확인한다.",
+        "줄기 수를 그대로 독립 유전형 수로 간주한다.",
+        "가장 큰 줄기의 높이만 잰다.",
+        "유전 자료 없이 잎 수로 이형접합도를 계산한다.",
+        "군락 전체의 줄기 무게만 비교한다."
+      ]
+    },
+    {
+      "question": "국내에만 분포하는 식물이 국내에서 감소할 때 가장 타당한 설명은?",
+      "answer": "국내 감소가 곧 세계 개체군 감소다.",
+      "options": [
+        "국내 감소가 곧 세계 개체군 감소다.",
+        "다른 나라에서 번식 개체군이 보충된다.",
+        "국내 감소는 세계 평가와 무관하다.",
+        "감소 증거 없이도 반드시 야생절멸이다.",
+        "국내에서 흔한지 여부만으로 세계 등급이 결정된다."
+      ]
+    },
+    {
+      "question": "현재 개체 수가 커도 짧은 기간에 급격히 감소했다. 적색목록에서 가장 직접적으로 검토할 기준은?",
+      "answer": "A, 개체군 크기 감소율",
+      "options": [
+        "A, 개체군 크기 감소율",
+        "B, 지리적 분포 범위",
+        "C, 작은 개체군과 지속 감소",
+        "D, 극소 개체군과 제한된 분포",
+        "E, 정량적 절멸 확률"
+      ]
+    },
+    {
+      "question": "우산종을 선정하는 가장 직접적인 기준은?",
+      "answer": "그 종의 서식지를 보호하면 다른 여러 종도 보호된다.",
+      "options": [
+        "그 종의 서식지를 보호하면 다른 여러 종도 보호된다.",
+        "환경 변화에 가장 빠르게 반응한다.",
+        "개체 수 대비 먹이망 영향이 가장 크다.",
+        "인간의 관심을 가장 많이 받는다.",
+        "오직 한 장소에서만 발견된다."
+      ]
+    },
+    {
+      "question": "같은 목표종을 태풍 영향권이 서로 다른 세 지역에서 보호하는 핵심 원칙은?",
+      "answer": "반복성",
+      "options": [
+        "반복성",
+        "대표성",
+        "적정성",
+        "실현가능성",
+        "기능적 연결성"
+      ]
+    },
+    {
+      "question": "폭염 직후 피해는 컸지만 2년 안에 이전 개체 수를 회복했다. 해당 집단의 특징은?",
+      "answer": "저항성은 낮고 회복은 빠르다.",
+      "options": [
+        "저항성은 낮고 회복은 빠르다.",
+        "저항성이 높고 회복이 느리다.",
+        "저항성과 회복 속도가 모두 낮다.",
+        "피해가 컸으므로 반드시 지역절멸이다.",
+        "개체 수 회복은 저항성만 보여 준다."
+      ]
+    },
+    {
+      "question": "통로가 기능적으로 연결돼 있음을 목표종 기준으로 가장 직접적으로 보여 주는 것은?",
+      "answer": "표지한 개체가 통로를 지나 실제로 두 조각 사이를 이동한다.",
+      "options": [
+        "표지한 개체가 통로를 지나 실제로 두 조각 사이를 이동한다.",
+        "항공사진에서 통로와 조각이 맞닿아 있다.",
+        "설계도에 통로의 폭이 적혀 있다.",
+        "다른 종이 보호구역에서 관찰됐다.",
+        "통로의 총면적이 넓게 측정됐다."
+      ]
+    },
+    {
+      "question": "경계 밖 연안 습지에서도 장기 보전 효과가 입증됐다. 자연공존지역 판단에 추가로 특히 필요한 증거는?",
+      "answer": "정해진 경계와 관리 주체가 있고 위협을 관리한다는 증거",
+      "options": [
+        "정해진 경계와 관리 주체가 있고 위협을 관리한다는 증거",
+        "주목받는 한 종의 하루 관찰 횟수",
+        "구역이 국립공원으로 중복 지정됐다는 증거",
+        "관리 활동이 전혀 없다는 증거",
+        "사유지가 전혀 아니라는 확인"
+      ]
+    },
+    {
+      "question": "하천 습지의 대체 서식지를 고를 때 겉모양 외에 반드시 확인할 사항은?",
+      "answer": "수분 지속 기간, 토양 조건, 생물학적 관계",
+      "options": [
+        "수분 지속 기간, 토양 조건, 생물학적 관계",
+        "경계선 길이와 지도 색상",
+        "방문객 수와 주차장 규모",
+        "행정구역 명칭과 방문 경로",
+        "기존 습지와의 직선거리만"
+      ]
+    },
+    {
+      "question": "서식지가 서로 다른 여러 소규모 습지에서 종 조성이 크게 다르다. 여러 곳을 보호할 가장 타당한 근거는?",
+      "answer": "다양한 종 조성을 함께 포함해 대표성을 높일 수 있다.",
+      "options": [
+        "다양한 종 조성을 함께 포함해 대표성을 높일 수 있다.",
+        "각 조각의 내부 면적이 항상 큰 구역보다 넓다.",
+        "모든 습지에서 동일한 종만 유지된다.",
+        "보호구역 관리 비용이 항상 0에 가깝다.",
+        "작은 구역에는 교란이 일어나지 않는다."
+      ]
+    },
+    {
+      "question": "현지 외 보전에서 채집지와 계통 이력을 기록하는 가장 직접적인 목적은?",
+      "answer": "복원에 적합한 계통을 추적하고 재도입에 활용한다.",
+      "options": [
+        "복원에 적합한 계통을 추적하고 재도입에 활용한다.",
+        "재배 개체가 야생 개체와 동일하다고 가정한다.",
+        "생물의 유전적 변화를 완전히 중단시킨다.",
+        "원서식지 조사를 언제나 생략할 수 있게 한다.",
+        "모든 계통의 번식 성공이 같음을 증명한다."
+      ]
+    },
+    {
+      "question": "간척 뒤 한 갯벌에서 도요물떼새 관찰 수가 급감했다. 사망과 이동을 구분하기 위한 조사는?",
+      "answer": "주변 기착지의 개체 수와 표지 개체의 이동 경로 조사",
+      "options": [
+        "주변 기착지의 개체 수와 표지 개체의 이동 경로 조사",
+        "감소한 갯벌 한 곳의 방문객 수 조사",
+        "간척 이전 한 시점의 기온 기록만 비교",
+        "한 갯벌의 면적만 다시 측정",
+        "개체가 관찰되지 않은 날짜만 기록"
+      ]
+    },
+    {
+      "question": "잠비아에서 주민을 지속가능한 농산물 시장에 연결한 이유는?",
+      "answer": "소득을 안정시켜 생계형 밀렵 압력을 낮출 수 있기 때문이다.",
+      "options": [
+        "소득을 안정시켜 생계형 밀렵 압력을 낮출 수 있기 때문이다.",
+        "농작물 생산량의 모든 연간 변동을 없애기 위해서다.",
+        "보호구역의 토지 면적만 증가시키려는 것이다.",
+        "주민이 보전 규칙에 참여하지 못하게 하기 위해서다.",
+        "야생동물 개체 수가 반드시 즉시 늘어나기 때문이다."
+      ]
+    }
+  ]
+};
+const lastFastStart=new Map();
+let fastRound=null;
+let fastTimer;
+function formatTime(seconds) {
+  return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`;
+}
+function updateFastTimer() {
+  if(!fastRound) return false;
+  const left=Math.max(0,Math.ceil((fastRound.deadline-performance.now())/1000));
+  el("fastTime").textContent=formatTime(left);
+  el("fastTime").classList.toggle("urgent",left<=20);
+  if(left===0) finishFastRound("시간 종료");
+  return left>0;
+}
+function cancelFastRound() {
+  clearInterval(fastTimer);
+  fastRound=null;
+  el("blitzPlay").hidden=true;
+  el("blitzKani").removeAttribute("src");
+  el("lobby").hidden=false;
+  el("openBlitz").focus();
+}
+function finishFastRound(title) {
+  clearInterval(fastTimer);
+  const {correct,wrong,missed}=fastRound;
+  fastRound=null;
+  el("fastQuestion").textContent=title;
+  el("fastQuestion").focus();
+  el("fastChoices").replaceChildren();
+  for(const id of ["fastReveal","fastGrade","fastNext","fastFeedback"]) el(id).hidden=true;
+  el("fastResult").hidden=false;
+  el("fastScore").textContent=`${correct+wrong}문제 풀이 · 정답 ${correct} · 오답 ${wrong}`;
+  el("fastMissed").replaceChildren(...missed.slice(-3).map(item=>{
+    const line=document.createElement("li");
+    const question=document.createElement("strong");
+    question.textContent=item.question;
+    const answer=document.createElement("div");
+    answer.textContent=item.answer;
+    line.append(question,answer);
+    return line;
+  }));
+  el("fastMistakes").hidden=!missed.length;
+}
+function nextFastQuestion() {
+  if(!updateFastTimer()) return;
+  const item=fastRound.pending.shift();
+  if(!item) {
+    finishFastRound("문제 한 바퀴 완료");
+    return;
+  }
+  fastRound.item=item;
+  fastRound.revealed=false;
+  fastRound.graded=false;
+  el("fastQuestion").textContent=item.question;
+  el("fastPosition").textContent=`${fastRound.total-fastRound.pending.length} / ${fastRound.total}`;
+  const options=el("fastChoices");
+  options.replaceChildren();
+  for(const id of ["fastGrade","fastNext","fastFeedback"]) el(id).hidden=true;
+  el("fastReveal").hidden=Boolean(item.options);
+  if(item.options) {
+    const labels=["①","②","③","④","⑤"];
+    shuffle(item.options).forEach((option,index)=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=labels[index]+" "+option;
+      button.onclick=()=>{
+        if(!updateFastTimer()||fastRound.graded) return;
+        for(const choice of options.children) choice.disabled=true;
+        button.classList.add(option===item.answer?"fast-correct":"fast-wrong");
+        gradeFastRound(option===item.answer);
+        el("fastNext").hidden=false;
+        el("fastNext").focus();
+      };
+      options.append(button);
+    });
+  }
+  el("fastQuestion").focus();
+}
+function showFastAnswer() {
+  if(!updateFastTimer()||fastRound.revealed||fastRound.item.options) return;
+  fastRound.revealed=true;
+  el("fastReveal").hidden=true;
+  el("fastFeedback").textContent=fastRound.item.answer;
+  el("fastFeedback").hidden=false;
+  el("fastGrade").hidden=false;
+  el("fastRight").focus();
+}
+function gradeFastRound(correct) {
+  const round=fastRound;
+  round.graded=true;
+  if(correct) round.correct++;
+  else {
+    round.wrong++;
+    round.missed.push(round.item);
+  }
+  if(round.item.options) {
+    el("fastFeedback").textContent=(correct?"정답 · ":"오답 · 정답은 ")+round.item.answer;
+    el("fastFeedback").hidden=false;
+  }
+  recordAccuracy(correct);
+}
+function selfGradeFast(correct) {
+  if(!updateFastTimer()||!fastRound.revealed||fastRound.graded) return;
+  gradeFastRound(correct);
+  nextFastQuestion();
+}
+function startFastRound(course,mode) {
+  clearInterval(fastTimer);
+  const bank=course==="environment"?environmentBank:plantBank;
+  const items=mode==="choice"?fastChoices[course]:bank.units.flatMap(([, ,entries])=>
+    entries.map(([kind,question,answer])=>({question,answer:kind==="term"||kind==="exact"?answer.split(" / ")[0]:answer})));
+  const key=course+"-"+mode;
+  const pending=shuffle(items,lastFastStart.get(key));
+  if(mode==="recall" && pending[0].question===lastFastStart.get(key)?.question) {
+    [pending[0],pending[1]]=[pending[1],pending[0]];
+  }
+  lastFastStart.set(key,pending[0]);
+  fastRound={deadline:performance.now()+180000,pending,total:pending.length,correct:0,wrong:0,missed:[]};
+  el("fastTitle").textContent=course==="environment"?"환경생물학 · 시험 직전":"식물보전학 · 시험 직전";
+  el("fastResult").hidden=true;
+  el("lobby").hidden=true;
+  el("blitzPlay").hidden=false;
+  const portrait=el("blitzKani");
+  portrait.setAttribute("src",new URL("kani.glb",document.baseURI).href);
+  loadModelViewer().catch(()=>{});
+  renderAccuracy();
+  nextFastQuestion();
+  fastTimer=setInterval(updateFastTimer,200);
+}
+el("openBlitz").onclick=()=>el("blitzSetup").showModal();
+el("closeBlitzSetup").onclick=()=>el("blitzSetup").close();
+el("blitzForm").onsubmit=event=>{
+  event.preventDefault();
+  const values=new FormData(el("blitzForm"));
+  el("blitzSetup").close();
+  startFastRound(values.get("course"),values.get("mode"));
+};
+el("fastExit").onclick=cancelFastRound;
+el("fastRestart").onclick=()=>{
+  cancelFastRound();
+  el("blitzSetup").showModal();
+};
+el("fastReveal").onclick=showFastAnswer;
+el("fastRight").onclick=()=>selfGradeFast(true);
+el("fastWrong").onclick=()=>selfGradeFast(false);
+el("fastNext").onclick=nextFastQuestion;
+el("blitzPlay").addEventListener("keydown",event=>{
+  if(event.code==="Space"&&event.target===el("fastQuestion")&&!el("fastReveal").hidden) {
+    event.preventDefault();
+    showFastAnswer();
+  }
+});
+
 renderDesks();
 </script>
 </html>
