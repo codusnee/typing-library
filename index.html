@@ -1073,18 +1073,17 @@ function loadModelViewer() {
     .then(()=>customElements.whenDefined("model-viewer")).catch(error=>{modelModule=null;throw error;});
   return modelModule;
 }
-function addModel(file) {
-  const name=file.name;
+function addModel(name, url, label=name.replace(/\.glb$/i,"")) {
   const old=modelURLs.get(name);
   if(old) {old.entry.remove();URL.revokeObjectURL(old.url);}
-  const url=URL.createObjectURL(file), element=document.createElement("model-viewer");
-  element.setAttribute("src",url);element.setAttribute("alt",name.replace(/\.glb$/i,""));
+  const element=document.createElement("model-viewer");
+  element.setAttribute("src",url);element.setAttribute("alt",label);
   element.setAttribute("camera-controls","");element.setAttribute("loading","lazy");element.setAttribute("disable-zoom","");
   element.setAttribute("interaction-prompt","none");
   element.setAttribute("shadow-intensity","0.65");
   element.addEventListener("error",()=>{el("saveStatus").textContent=`‘${name}’ 모델을 표시할 수 없어.`;});
   const entry=document.createElement("div"), invite=document.createElement("button");
-  const host={name:name.replace(/\.glb$/i,""),url};
+  const host={name:label,url};
   entry.className="model-npc";
   invite.textContent=host.name;
   invite.setAttribute("aria-label",`${host.name}에게 문제 받기`);
@@ -1101,7 +1100,7 @@ el("modelFiles").onchange=async ()=>{
   if(!files.length) return;
   try {
     await loadModelViewer();
-    for(const file of files) addModel(file);
+    for(const file of files) addModel(file.name,URL.createObjectURL(file));
     try {
       await sourceStore("readwrite",store=>{
         for(const file of files) store.put(file,"model:"+file.name);
@@ -1109,13 +1108,48 @@ el("modelFiles").onchange=async ()=>{
     } catch {}
   } catch {el("saveStatus").textContent="3D 뷰어를 불러오지 못했어. 인터넷 연결을 확인해 줘.";}
 };
+const defaultModels = [
+  [
+    "chiikawa.glb",
+    "치이카와"
+  ],
+  [
+    "hachiware.glb",
+    "하치와레"
+  ],
+  [
+    "usagi.glb",
+    "우사기"
+  ],
+  [
+    "momonga.glb",
+    "모몽가"
+  ],
+  [
+    "kurimanju.glb",
+    "쿠리만쥬"
+  ],
+  [
+    "rakko.glb",
+    "랏코"
+  ],
+  [
+    "shisa.glb",
+    "시사"
+  ],
+  [
+    "kani.glb",
+    "카니"
+  ]
+];
 (async()=>{
   try {
-    const files=(await sourceStore("readonly",store=>store.getAll())).filter(file=>/\.glb$/i.test(file.name));
-    if(files.length) {
-      await loadModelViewer();
-      for(const file of files) if(!modelURLs.has(file.name)) addModel(file);
+    await loadModelViewer();
+    for(const [name,label] of defaultModels) {
+      if(!modelURLs.has(name)) addModel(name,new URL(name,document.baseURI).href,label);
     }
+    const files=(await sourceStore("readonly",store=>store.getAll())).filter(file=>/\.glb$/i.test(file.name));
+    for(const file of files) addModel(file.name,URL.createObjectURL(file));
   } catch {}
 })();
 function parsePasted(value) {
