@@ -613,7 +613,8 @@ function renderDesks() {
   const sections=[
     ["환경생물학 · 출제 포인트",visibleDecks.filter(isPractice)],
     [environmentBank.name,visibleDecks.filter(deck=>!isPractice(deck)&&isBank(deck,environmentBank))],
-    [plantBank.name,visibleDecks.filter(deck=>!isPractice(deck)&&isBank(deck,plantBank))]
+    [plantBank.name,visibleDecks.filter(deck=>!isPractice(deck)&&isBank(deck,plantBank))],
+    [cgTypingName,visibleDecks.filter(deck=>isBank(deck,{id:cgTypingId,name:cgTypingName}))]
   ];
   const deckContainers=new Map();
   for(const [title,members] of sections) {
